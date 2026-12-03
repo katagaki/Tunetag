@@ -14,6 +14,14 @@ struct InspectorActionBar: View {
     var body: some View {
         HStack(spacing: 10) {
             Button {
+                model.requestOnlineLookup()
+            } label: {
+                Image(systemName: "magnifyingglass")
+                    .frame(width: 16, height: 16)
+            }
+            .help(MacText.shared("OnlineLookup.Title"))
+            .disabled(!model.canLookUpOnline)
+            Button {
                 isTokensPopoverPresented = true
             } label: {
                 Image(systemName: "curlybraces")

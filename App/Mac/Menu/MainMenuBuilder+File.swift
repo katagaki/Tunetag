@@ -17,6 +17,14 @@ extension MainMenuBuilder {
             action: #selector(EditorWindowController.saveDocument(_:)),
             keyEquivalent: "s"
         ))
+        menu.addItem(.separator())
+        let lookupItem = NSMenuItem(
+            title: MacText.shared("OnlineLookup.Title"),
+            action: #selector(EditorWindowController.lookUpTagsOnline(_:)),
+            keyEquivalent: "l"
+        )
+        lookupItem.keyEquivalentModifierMask = [.command, .shift]
+        menu.addItem(lookupItem)
         return menu
     }
 }

@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		54554E455441474D4143000F /* Prelude in Frameworks */ = {isa = PBXBuildFile; productRef = 54554E455441474D4143000E /* Prelude */; };
+		54554E455441474D41430011 /* PreludeLookup in Frameworks */ = {isa = PBXBuildFile; productRef = 54554E455441474D41430010 /* PreludeLookup */; };
 		E4C0FFEE2EB4000000000003 /* Prelude in Frameworks */ = {isa = PBXBuildFile; productRef = E4C0FFEE2EB4000000000002 /* Prelude */; };
 		E4C0FFEE2EB4000000000005 /* PreludeLookup in Frameworks */ = {isa = PBXBuildFile; productRef = E4C0FFEE2EB4000000000004 /* PreludeLookup */; };
 /* End PBXBuildFile section */
@@ -39,6 +40,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				54554E455441474D4143000F /* Prelude in Frameworks */,
+				54554E455441474D41430011 /* PreludeLookup in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -97,6 +99,7 @@
 			name = "Tunetag for Mac";
 			packageProductDependencies = (
 				54554E455441474D4143000E /* Prelude */,
+				54554E455441474D41430010 /* PreludeLookup */,
 			);
 			productName = Tunetag;
 			productReference = 54554E455441474D41430005 /* Tunetag.app */;
@@ -315,6 +318,7 @@
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				ENABLE_USER_SELECTED_FILES = readwrite;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -350,6 +354,7 @@
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				ENABLE_USER_SELECTED_FILES = readwrite;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -630,6 +635,10 @@
 		54554E455441474D4143000E /* Prelude */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = Prelude;
+		};
+		54554E455441474D41430010 /* PreludeLookup */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = PreludeLookup;
 		};
 		E4C0FFEE2EB4000000000002 /* Prelude */ = {
 			isa = XCSwiftPackageProductDependency;
