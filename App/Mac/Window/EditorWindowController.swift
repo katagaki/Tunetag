@@ -92,6 +92,13 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
         splitViewController.inspectorModel.save()
     }
 
+    @objc func lookUpTagsOnline(_ sender: Any?) {
+        if splitViewController.splitViewItems.last?.isCollapsed == true {
+            splitViewController.toggleInspector(sender)
+        }
+        splitViewController.inspectorModel.requestOnlineLookup()
+    }
+
     @objc func showAsGrid(_ sender: Any?) {
         setViewMode(.grid)
     }
@@ -129,6 +136,8 @@ extension EditorWindowController: NSMenuItemValidation {
         switch menuItem.action {
         case #selector(saveDocument(_:)):
             return splitViewController.inspectorModel.canSave
+        case #selector(lookUpTagsOnline(_:)):
+            return splitViewController.inspectorModel.canLookUpOnline
         case #selector(showAsGrid(_:)):
             menuItem.state = mode == .grid ? .on : .off
         case #selector(showAsList(_:)):
