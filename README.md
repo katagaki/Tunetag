@@ -1,6 +1,6 @@
 # Tunetag
 
-A batch audio tag editor built for iOS.
+A batch audio tag editor.
 
 ## Repository layout
 
