@@ -9,6 +9,7 @@ A batch audio tag editor built for iOS.
 | `App/` | The Tunetag app. Open `App/Tunetag.xcodeproj`. |
 | `Prelude/` | The tag reading and writing engine, built on [TagLib](https://taglib.org) through [CXXTagLib](https://github.com/sbooth/CXXTagLib). |
 | `Package.swift` | Swift package manifest for Prelude and PreludeLookup. |
+| `Windows/` | The Windows app, a WinUI 3 interface over Prelude. See [Windows/README.md](Windows/README.md). |
 
 ## Prelude
 
