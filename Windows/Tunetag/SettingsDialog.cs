@@ -86,9 +86,22 @@ public static class SettingsDialog
         view.Children.Add(new TextBlock { Text = Loc.T("Settings.ListColumns.Note"), Style = caption, Foreground = secondary, TextWrapping = TextWrapping.Wrap });
         view.Children.Add(reset);
 
-        var tabs = new Pivot { Width = 420, Height = 470 };
-        tabs.Items.Add(new PivotItem { Header = Loc.T("Settings.General"), Content = general, Margin = new Thickness(0) });
-        tabs.Items.Add(new PivotItem { Header = Loc.T("Settings.View"), Content = view, Margin = new Thickness(0) });
+        var selector = new SelectorBar { Margin = new Thickness(-12, 0, 0, 8) };
+        selector.Items.Add(new SelectorBarItem { Text = Loc.T("Settings.General"), IsSelected = true });
+        selector.Items.Add(new SelectorBarItem { Text = Loc.T("Settings.View") });
+        var page = new ContentControl
+        {
+            Content = general,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            VerticalContentAlignment = VerticalAlignment.Top,
+        };
+        selector.SelectionChanged += (_, _) => page.Content = selector.SelectedItem == selector.Items[0] ? general : view;
+        var tabs = new Grid { Width = 420, Height = 470 };
+        tabs.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        tabs.RowDefinitions.Add(new RowDefinition());
+        Grid.SetRow(page, 1);
+        tabs.Children.Add(selector);
+        tabs.Children.Add(page);
 
         await Dialogs.Show(new ContentDialog
         {
