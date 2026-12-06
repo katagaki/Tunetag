@@ -3,10 +3,12 @@
 //  PreludeLookup
 //
 
-import AVFoundation
 import Foundation
+#if canImport(ShazamKit)
+import AVFoundation
 import OSLog
 import ShazamKit
+#endif
 
 /// A song recognized from a file's audio.
 public struct RecognizedSong: Sendable {
@@ -20,6 +22,7 @@ public struct RecognizedSong: Sendable {
 /// Recognizes songs with ShazamKit. Apps using it need the ShazamKit App Service enabled for their identifier.
 public enum AudioRecognizer {
 
+    #if canImport(ShazamKit)
     private static let logger = Logger(subsystem: "PreludeLookup", category: "AudioRecognizer")
 
     /// The length of audio to recognize, which is enough for Shazam without reading the whole file.
@@ -59,6 +62,12 @@ public enum AudioRecognizer {
             return nil
         }
     }
+    #else
+    /// Songs can only be recognized where ShazamKit is available.
+    public static func recognize(fileAt path: String) async -> RecognizedSong? {
+        nil
+    }
+    #endif
 
     /// Recognizes a few of the files, spread across the list, since one album's songs are enough to find it.
     public static func recognize(filesAt paths: [String], limit: Int = 3) async -> [RecognizedSong] {
