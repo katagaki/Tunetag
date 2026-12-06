@@ -208,7 +208,7 @@ public sealed partial class MainWindow : Window
         var picker = new FolderPicker { SuggestedStartLocation = PickerLocationId.MusicLibrary };
         picker.FileTypeFilter.Add("*");
         WinRT.Interop.InitializeWithWindow.Initialize(picker, Handle);
-        if (await picker.PickSingleFolderAsync() is { } folder) Open([folder.Path]);
+        if (await picker.PickSingleFolderAsync() is { } folder) Open((string[])[folder.Path]);
     }
 
     async void OnDrop(object sender, DragEventArgs e)
