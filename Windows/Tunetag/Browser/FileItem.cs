@@ -12,7 +12,7 @@ namespace Tunetag.Browser;
 /// A column of the list view.
 public sealed record ListColumn(string Id, string Property, string TitleKey, double Width, bool IsNumeric = false, bool IsDate = false)
 {
-    public static readonly IReadOnlyList<ListColumn> All =
+    public static readonly ListColumn[] All =
     [
         new("fileName", nameof(FileItem.Name), "Column.FileName", 200),
         new("folder", nameof(FileItem.Folder), "Column.Folder", 200),

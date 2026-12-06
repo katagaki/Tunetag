@@ -18,7 +18,7 @@ public sealed class Session
         return items.Count == 0 ? null : new Session { Items = items };
     }
 
-    public IReadOnlyList<string> Opened => Folder != null ? [Folder] : Items;
+    public IReadOnlyList<string> Opened => Folder != null ? (string[])[Folder] : Items;
 
     public string Title
     {
