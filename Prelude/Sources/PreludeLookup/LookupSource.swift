@@ -4,6 +4,9 @@
 //
 
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// An online database that album tags can be looked up from.
 public enum LookupSource: String, CaseIterable, Identifiable, Sendable {
