@@ -82,7 +82,8 @@ foreach ($architecture in $Architecture) {
         Invoke-Checked "swift" @(
             "build", "--package-path", $root, "--scratch-path", $scratch, "--build-system", "native",
             "-c", "release", "--triple", $triple, "--product", "TunetagCore",
-            "-Xcxx", "-I$zlibSource", "-Xcxx", "-DTAGLIB_STATIC", "-Xlinker", "/LIBPATH:$zlib"
+            "-Xcxx", "-I$zlibSource", "-Xcxx", "-DTAGLIB_STATIC", "-Xlinker", "/LIBPATH:$zlib",
+            "-Xcc", "-D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH", "-Xcxx", "-D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH"
         )
         if (Test-Path $engine) { Remove-Item -Recurse -Force $engine }
         New-Item -ItemType Directory -Force $engine | Out-Null
