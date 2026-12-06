@@ -51,6 +51,11 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            App
+            Prelude
+            Windows
 
       - name: Exclude build paths from Windows Defender
         shell: pwsh
