@@ -1,0 +1,114 @@
+<Window
+    x:Class="Tunetag.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Window.SystemBackdrop>
+        <MicaBackdrop />
+    </Window.SystemBackdrop>
+    <Grid x:Name="Root" AllowDrop="True">
+        <Grid.Resources>
+            <Style x:Key="ToolButton" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Width" Value="36" />
+                <Setter Property="Height" Value="32" />
+                <Setter Property="Padding" Value="0" />
+            </Style>
+            <Style x:Key="ToolToggle" TargetType="ToggleButton" BasedOn="{StaticResource DefaultToggleButtonStyle}">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Width" Value="36" />
+                <Setter Property="Height" Value="32" />
+                <Setter Property="Padding" Value="0" />
+            </Style>
+        </Grid.Resources>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid x:Name="TitleBarArea" Height="48">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="140" />
+            </Grid.ColumnDefinitions>
+            <Image Source="Assets/Tunetag.png" Width="18" Height="18" Margin="14,0,6,0" VerticalAlignment="Center" />
+            <MenuBar x:Name="Menu" Grid.Column="1" VerticalAlignment="Center" />
+            <Grid x:Name="DragRegion" Grid.Column="2" Grid.ColumnSpan="2" Background="Transparent" />
+            <StackPanel x:Name="TitleStack" Grid.ColumnSpan="4" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Spacing="6" Margin="12,0,12,0">
+                <Ellipse x:Name="DirtyDot" Width="6" Height="6" Fill="{ThemeResource AccentFillColorDefaultBrush}" VerticalAlignment="Center" Visibility="Collapsed" />
+                <TextBlock x:Name="TitleText" Style="{StaticResource CaptionTextBlockStyle}" TextTrimming="CharacterEllipsis" />
+                <TextBlock x:Name="SubtitleText" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+        </Grid>
+
+        <Grid x:Name="Toolbar" Grid.Row="1" Padding="8,0,8,6">
+            <Grid.Resources>
+                <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="SubtleFillColorSecondaryBrush" />
+                <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="SubtleFillColorTertiaryBrush" />
+                <StaticResource x:Key="ToggleButtonBackgroundPointerOver" ResourceKey="SubtleFillColorSecondaryBrush" />
+                <StaticResource x:Key="ToggleButtonBackgroundPressed" ResourceKey="SubtleFillColorTertiaryBrush" />
+                <StaticResource x:Key="ToggleButtonBackgroundChecked" ResourceKey="ControlFillColorDefaultBrush" />
+                <StaticResource x:Key="ToggleButtonBackgroundCheckedPointerOver" ResourceKey="ControlFillColorSecondaryBrush" />
+                <StaticResource x:Key="ToggleButtonBackgroundCheckedPressed" ResourceKey="ControlFillColorTertiaryBrush" />
+                <StaticResource x:Key="ToggleButtonForegroundChecked" ResourceKey="TextFillColorPrimaryBrush" />
+                <StaticResource x:Key="ToggleButtonForegroundCheckedPointerOver" ResourceKey="TextFillColorPrimaryBrush" />
+                <StaticResource x:Key="ToggleButtonForegroundCheckedPressed" ResourceKey="TextFillColorSecondaryBrush" />
+            </Grid.Resources>
+            <ToggleButton x:Name="SidebarButton" Style="{StaticResource ToolToggle}" HorizontalAlignment="Left"><FontIcon Glyph="&#xE90C;" FontSize="16" /></ToggleButton>
+            <Border HorizontalAlignment="Center" CornerRadius="6" Padding="2" Background="{ThemeResource ControlAltFillColorSecondaryBrush}"
+                    BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}" BorderThickness="1">
+                <StackPanel Orientation="Horizontal" Spacing="2">
+                    <ToggleButton x:Name="GridButton" Style="{StaticResource ToolToggle}" Height="26"><FontIcon Glyph="&#xF0E2;" FontSize="14" /></ToggleButton>
+                    <ToggleButton x:Name="ListButton" Style="{StaticResource ToolToggle}" Height="26"><FontIcon Glyph="&#xE8FD;" FontSize="14" /></ToggleButton>
+                </StackPanel>
+            </Border>
+            <StackPanel Orientation="Horizontal" Spacing="2" HorizontalAlignment="Right">
+                <Button x:Name="TagsButton" Style="{StaticResource ToolButton}">
+                    <FontIcon Glyph="&#xE8EC;" FontSize="16" />
+                    <Button.Flyout>
+                        <MenuFlyout Placement="Bottom">
+                            <ToggleMenuFlyoutItem x:Name="TagsToggle" />
+                        </MenuFlyout>
+                    </Button.Flyout>
+                </Button>
+                <ToggleButton x:Name="InspectorButton" Style="{StaticResource ToolToggle}"><FontIcon Glyph="&#xE90D;" FontSize="16" /></ToggleButton>
+            </StackPanel>
+        </Grid>
+
+        <Grid x:Name="Panes" Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Border x:Name="SidebarHost" Width="230">
+                <TreeView x:Name="Tree" SelectionMode="Single" Margin="4,0,0,0">
+                    <TreeView.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <FontIcon Glyph="{Binding Content.Glyph}" FontSize="14" />
+                                <TextBlock Text="{Binding Content.Title}" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </TreeView.ItemTemplate>
+                </TreeView>
+            </Border>
+            <Border x:Name="BrowserHost" Grid.Column="1" Background="{ThemeResource LayerFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1,1,1,0" CornerRadius="8,8,0,0" />
+            <Border x:Name="InspectorHost" Grid.Column="2" Width="340" />
+        </Grid>
+
+        <StackPanel x:Name="Welcome" Grid.Row="1" Grid.RowSpan="2" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12" Visibility="Collapsed" Margin="24,0,24,48">
+            <Image Source="Assets/Tunetag.png" Width="72" Height="72" />
+            <TextBlock x:Name="WelcomeText" Style="{StaticResource BodyTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="360" />
+            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" Margin="0,8,0,0">
+                <Button x:Name="WelcomeFilesButton" Style="{StaticResource AccentButtonStyle}" />
+                <Button x:Name="WelcomeFolderButton" />
+            </StackPanel>
+        </StackPanel>
+    </Grid>
+</Window>
