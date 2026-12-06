@@ -26,6 +26,19 @@ public sealed partial class MainWindow : Window
 
     IntPtr Handle => WinRT.Interop.WindowNative.GetWindowHandle(this);
 
+    void ApplyTheme()
+    {
+        Themed.Refresh(Root.ActualTheme);
+        var dark = Root.ActualTheme == ElementTheme.Dark;
+        var foreground = dark ? Microsoft.UI.Colors.White : Microsoft.UI.Colors.Black;
+        var bar = AppWindow.TitleBar;
+        bar.ButtonForegroundColor = foreground;
+        bar.ButtonHoverForegroundColor = foreground;
+        bar.ButtonPressedForegroundColor = foreground;
+        bar.ButtonHoverBackgroundColor = Windows.UI.Color.FromArgb(dark ? (byte)0x18 : (byte)0x12, foreground.R, foreground.G, foreground.B);
+        bar.ButtonPressedBackgroundColor = Windows.UI.Color.FromArgb(dark ? (byte)0x10 : (byte)0x0A, foreground.R, foreground.G, foreground.B);
+    }
+
     public MainWindow(IReadOnlyList<string> paths, MainWindow? front)
     {
         InitializeComponent();
@@ -47,6 +60,8 @@ public sealed partial class MainWindow : Window
         BrowserHost.Child = browser;
         InspectorHost.Child = inspector;
 
+        Root.ActualThemeChanged += (_, _) => ApplyTheme();
+        ApplyTheme();
         TitleBarArea.SizeChanged += (_, _) => PlaceTitle();
         TitleStack.SizeChanged += (_, _) => PlaceTitle();
         BuildMenus();

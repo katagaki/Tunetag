@@ -77,7 +77,7 @@ public sealed class BrowserView : Grid
             CanUserResizeColumns = true,
             CanUserReorderColumns = false,
             Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
-            AlternatingRowBackground = (Brush)Application.Current.Resources["SubtleFillColorTertiaryBrush"],
+            AlternatingRowBackground = Themed.Brush("SubtleFillColorTertiaryBrush"),
         };
         var clear = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
         list.Resources["DataGridColumnHeaderBackgroundBrush"] = clear;
@@ -94,7 +94,7 @@ public sealed class BrowserView : Grid
         {
             Text = Loc.T("Browser.Empty"),
             Style = (Style)Application.Current.Resources["SubtitleTextBlockStyle"],
-            Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"],
+            Foreground = Themed.Brush("TextFillColorSecondaryBrush"),
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
             Visibility = Visibility.Collapsed,
@@ -111,7 +111,7 @@ public sealed class BrowserView : Grid
         preparing.Children.Add(new TextBlock
         {
             Text = Loc.T("Browser.Preparing"),
-            Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"],
+            Foreground = Themed.Brush("TextFillColorSecondaryBrush"),
             VerticalAlignment = VerticalAlignment.Center,
         });
 

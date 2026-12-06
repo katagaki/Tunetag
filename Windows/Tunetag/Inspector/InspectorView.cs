@@ -66,11 +66,11 @@ public sealed class InspectorView : Grid
         this.windowHandle = windowHandle;
 
         placeholder = new StackPanel { Spacing = 6, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(24) };
-        placeholder.Children.Add(new FontIcon { Glyph = "", FontSize = 40, Foreground = BrushOf("TextFillColorTertiaryBrush"), Margin = new Thickness(0, 0, 0, 6) });
+        placeholder.Children.Add(new FontIcon { Glyph = "", FontSize = 40, Foreground = Themed.Brush("TextFillColorTertiaryBrush"), Margin = new Thickness(0, 0, 0, 6) });
         placeholder.Children.Add(new TextBlock { Text = Loc.T("Inspector.NoSelection"), Style = StyleOf("SubtitleTextBlockStyle"), HorizontalAlignment = HorizontalAlignment.Center });
         placeholder.Children.Add(new TextBlock
         {
-            Text = Loc.T("Inspector.NoSelection.Description"), Foreground = BrushOf("TextFillColorSecondaryBrush"),
+            Text = Loc.T("Inspector.NoSelection.Description"), Foreground = Themed.Brush("TextFillColorSecondaryBrush"),
             TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center,
         });
 
@@ -102,7 +102,7 @@ public sealed class InspectorView : Grid
         actionBar = new Grid
         {
             Padding = new Thickness(12, 10, 12, 10), ColumnSpacing = 6,
-            BorderBrush = BrushOf("DividerStrokeColorDefaultBrush"), BorderThickness = new Thickness(0, 1, 0, 0),
+            BorderBrush = Themed.Brush("DividerStrokeColorDefaultBrush"), BorderThickness = new Thickness(0, 1, 0, 0),
         };
         for (var index = 0; index < 6; index++)
             actionBar.ColumnDefinitions.Add(new ColumnDefinition { Width = index == 3 ? new GridLength(1, GridUnitType.Star) : GridLength.Auto });
@@ -457,7 +457,7 @@ public sealed class InspectorView : Grid
         var frame = new Border
         {
             Width = 180, Height = 180, CornerRadius = new CornerRadius(10), Child = image, AllowDrop = true,
-            BorderBrush = BrushOf("ControlStrokeColorDefaultBrush"), BorderThickness = new Thickness(1),
+            BorderBrush = Themed.Brush("ControlStrokeColorDefaultBrush"), BorderThickness = new Thickness(1),
             HorizontalAlignment = HorizontalAlignment.Center,
         };
         frame.DragOver += (_, e) =>
@@ -536,7 +536,7 @@ public sealed class InspectorView : Grid
         content.Children.Add(Section(Loc.T("Tag.Album"),
             Field("Tag.Album", "album"), Field("Tag.AlbumArtist", "albumArtist"), Field("Tag.Year", "year"), numbers, CompilationRow()));
         invalidNumbers = Footer(Loc.T("TagEditor.InvalidNumber.Message"));
-        invalidNumbers.Foreground = BrushOf("SystemFillColorCriticalBrush");
+        invalidNumbers.Foreground = Themed.Brush("SystemFillColorCriticalBrush");
         content.Children.Add(invalidNumbers);
 
         content.Children.Add(Section(Loc.T("TagEditor.Section.Publishing"),
@@ -611,14 +611,14 @@ public sealed class InspectorView : Grid
         return new Border
         {
             Child = panel, Padding = new Thickness(12, 10, 12, 12), CornerRadius = new CornerRadius(8),
-            Background = BrushOf("CardBackgroundFillColorDefaultBrush"),
-            BorderBrush = BrushOf("CardStrokeColorDefaultBrush"), BorderThickness = new Thickness(1),
+            Background = Themed.Brush("CardBackgroundFillColorDefaultBrush"),
+            BorderBrush = Themed.Brush("CardStrokeColorDefaultBrush"), BorderThickness = new Thickness(1),
         };
     }
 
     static TextBlock Footer(string text) => new()
     {
-        Text = text, Style = StyleOf("CaptionTextBlockStyle"), Foreground = BrushOf("TextFillColorSecondaryBrush"),
+        Text = text, Style = StyleOf("CaptionTextBlockStyle"), Foreground = Themed.Brush("TextFillColorSecondaryBrush"),
         TextWrapping = TextWrapping.Wrap, Margin = new Thickness(4, 0, 4, 0),
     };
 
@@ -713,7 +713,7 @@ public sealed class InspectorView : Grid
 
     static TextBlock Caption(string text) => new()
     {
-        Text = text, Style = StyleOf("CaptionTextBlockStyle"), Foreground = BrushOf("TextFillColorSecondaryBrush"),
+        Text = text, Style = StyleOf("CaptionTextBlockStyle"), Foreground = Themed.Brush("TextFillColorSecondaryBrush"),
     };
 
     FrameworkElement NumberPair(string titleKey, string numberName, string totalName)
@@ -725,7 +725,7 @@ public sealed class InspectorView : Grid
         row.ColumnDefinitions.Add(new ColumnDefinition());
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         row.ColumnDefinitions.Add(new ColumnDefinition());
-        var slash = new TextBlock { Text = "/", Foreground = BrushOf("TextFillColorTertiaryBrush"), VerticalAlignment = VerticalAlignment.Center };
+        var slash = new TextBlock { Text = "/", Foreground = Themed.Brush("TextFillColorTertiaryBrush"), VerticalAlignment = VerticalAlignment.Center };
         SetColumn(slash, 1);
         SetColumn(total, 2);
         row.Children.Add(number);
@@ -793,7 +793,7 @@ public sealed class InspectorView : Grid
     FrameworkElement ExtendedTagsSection()
     {
         var rows = new List<FrameworkElement>();
-        if (extended.Count == 0) rows.Add(new TextBlock { Text = Loc.T("ExtendedTags.Empty"), Foreground = BrushOf("TextFillColorSecondaryBrush") });
+        if (extended.Count == 0) rows.Add(new TextBlock { Text = Loc.T("ExtendedTags.Empty"), Foreground = Themed.Brush("TextFillColorSecondaryBrush") });
         for (var index = 0; index < extended.Count; index++) rows.Add(ExtendedFieldRow(index));
 
         var label = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
@@ -907,7 +907,7 @@ public sealed class InspectorView : Grid
             text.Children.Add(new TextBlock { Text = token, FontFamily = new FontFamily("Consolas"), FontWeight = Microsoft.UI.Text.FontWeights.Bold, IsTextSelectionEnabled = true });
             text.Children.Add(new TextBlock
             {
-                Text = Loc.T(descriptionKey), Style = StyleOf("CaptionTextBlockStyle"), Foreground = BrushOf("TextFillColorSecondaryBrush"),
+                Text = Loc.T(descriptionKey), Style = StyleOf("CaptionTextBlockStyle"), Foreground = Themed.Brush("TextFillColorSecondaryBrush"),
                 TextWrapping = TextWrapping.Wrap,
             });
             var icon = new FontIcon { Glyph = "", FontSize = 14 };
@@ -937,6 +937,5 @@ public sealed class InspectorView : Grid
         return new Flyout { Content = panel, Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.Top };
     }
 
-    static Brush BrushOf(string key) => (Brush)Application.Current.Resources[key];
     static Style StyleOf(string key) => (Style)Application.Current.Resources[key];
 }

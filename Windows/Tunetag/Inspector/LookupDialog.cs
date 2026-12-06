@@ -45,7 +45,7 @@ public static class LookupDialog
         var albumBox = new TextBox { Header = Loc.T("Tag.Album"), Text = album, IsSpellCheckEnabled = false };
         var searchButton = new Button { Content = Loc.T("OnlineLookup.Search"), HorizontalAlignment = HorizontalAlignment.Right };
         var busy = new ProgressRing { IsActive = false, Width = 20, Height = 20, HorizontalAlignment = HorizontalAlignment.Left };
-        var message = new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = Brush("SystemFillColorCriticalBrush"), Visibility = Visibility.Collapsed };
+        var message = new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = Themed.Brush("SystemFillColorCriticalBrush"), Visibility = Visibility.Collapsed };
         var searchRow = new Grid();
         searchRow.Children.Add(busy);
         searchRow.Children.Add(searchButton);
@@ -53,7 +53,7 @@ public static class LookupDialog
         searchPanel.Children.Add(new TextBlock
         {
             Text = Loc.T("OnlineLookup.NotRecognized.Description"), TextWrapping = TextWrapping.Wrap,
-            Foreground = Brush("TextFillColorSecondaryBrush"),
+            Foreground = Themed.Brush("TextFillColorSecondaryBrush"),
         });
         searchPanel.Children.Add(artistBox);
         searchPanel.Children.Add(albumBox);
@@ -131,14 +131,14 @@ public static class LookupDialog
             };
             detailPanel.Children.Add(back);
 
-            var artwork = new Border { Width = 80, Height = 80, CornerRadius = new CornerRadius(6), Background = Brush("SubtleFillColorSecondaryBrush") };
+            var artwork = new Border { Width = 80, Height = 80, CornerRadius = new CornerRadius(6), Background = Themed.Brush("SubtleFillColorSecondaryBrush") };
             if (Text("thumbnailURL") is { } thumbnail) artwork.Child = new Image { Source = new BitmapImage(new Uri(thumbnail)), Stretch = Stretch.UniformToFill };
             var genre = detail.TryGetProperty("genre", out var genreValue) ? genreValue.GetString() : null;
             var subtitle = string.Join(" · ", new[] { Text("year"), genre, Text("sourceName") }.Where(part => !string.IsNullOrEmpty(part)));
             var titles = new StackPanel { Spacing = 4, VerticalAlignment = VerticalAlignment.Center };
             titles.Children.Add(new TextBlock { Text = Text("title") ?? "", Style = StyleOf("BodyStrongTextBlockStyle"), TextWrapping = TextWrapping.Wrap, MaxLines = 3 });
-            titles.Children.Add(new TextBlock { Text = Text("artist") ?? "", Foreground = Brush("TextFillColorSecondaryBrush"), TextWrapping = TextWrapping.Wrap, MaxLines = 2 });
-            titles.Children.Add(new TextBlock { Text = subtitle, Style = StyleOf("CaptionTextBlockStyle"), Foreground = Brush("TextFillColorSecondaryBrush") });
+            titles.Children.Add(new TextBlock { Text = Text("artist") ?? "", Foreground = Themed.Brush("TextFillColorSecondaryBrush"), TextWrapping = TextWrapping.Wrap, MaxLines = 2 });
+            titles.Children.Add(new TextBlock { Text = subtitle, Style = StyleOf("CaptionTextBlockStyle"), Foreground = Themed.Brush("TextFillColorSecondaryBrush") });
             var header = new Grid { ColumnSpacing = 14 };
             header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             header.ColumnDefinitions.Add(new ColumnDefinition());
@@ -168,7 +168,7 @@ public static class LookupDialog
                 row.Children.Add(new TextBlock
                 {
                     Text = match.GetProperty("filename").GetString() ?? "", Style = StyleOf("CaptionTextBlockStyle"),
-                    Foreground = Brush("TextFillColorSecondaryBrush"), TextTrimming = TextTrimming.CharacterEllipsis,
+                    Foreground = Themed.Brush("TextFillColorSecondaryBrush"), TextTrimming = TextTrimming.CharacterEllipsis,
                 });
                 row.Children.Add(picker);
                 detailPanel.Children.Add(row);
@@ -177,7 +177,7 @@ public static class LookupDialog
             detailPanel.Children.Add(new TextBlock
             {
                 Text = Loc.T("OnlineLookup.Matches.Footer"), Style = StyleOf("CaptionTextBlockStyle"),
-                Foreground = Brush("TextFillColorSecondaryBrush"), TextWrapping = TextWrapping.Wrap,
+                Foreground = Themed.Brush("TextFillColorSecondaryBrush"), TextWrapping = TextWrapping.Wrap,
             });
 
             detailPanel.Children.Add(new TextBlock { Text = Loc.T("OnlineLookup.Fields"), Style = StyleOf("BodyStrongTextBlockStyle"), Margin = new Thickness(0, 6, 0, 0) });
@@ -232,7 +232,7 @@ public static class LookupDialog
                 e.Cancel = true;
                 detailPanel.Children.Insert(0, new TextBlock
                 {
-                    Text = Loc.T("TagEditor.SaveFailed.Message"), Foreground = Brush("SystemFillColorCriticalBrush"), TextWrapping = TextWrapping.Wrap,
+                    Text = Loc.T("TagEditor.SaveFailed.Message"), Foreground = Themed.Brush("SystemFillColorCriticalBrush"), TextWrapping = TextWrapping.Wrap,
                 });
                 UpdateApply();
             }
@@ -243,6 +243,5 @@ public static class LookupDialog
         return applied;
     }
 
-    static Brush Brush(string key) => (Brush)Application.Current.Resources[key];
     static Style StyleOf(string key) => (Style)Application.Current.Resources[key];
 }
