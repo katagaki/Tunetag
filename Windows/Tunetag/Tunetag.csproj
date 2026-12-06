@@ -32,6 +32,7 @@
     <Manifest Include="$(ApplicationManifest)" />
     <Content Include="Assets\**\*.png;Assets\**\*.svg" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="$(EngineDir)\*.dll" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="$(EngineDir)\licenses\*.txt;$(MSBuildProjectDirectory)\..\build\licenses\*.txt" Link="Licenses\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="$(StringsDir)\*.json" Link="Strings\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

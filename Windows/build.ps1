@@ -100,11 +100,35 @@ foreach ($architecture in $Architecture) {
             Sort-Object FullName | Select-Object -Last 1
         if ($redistributable) { Copy-Item (Join-Path $redistributable.FullName "*.dll") $engine }
         Copy-Item (Join-Path $scratch "$triple\release\TunetagCore.dll") $engine
+
+        # The licenses of what the engine is built from, for the app's attributions.
+        $licenses = Join-Path $engine "licenses"
+        New-Item -ItemType Directory -Force $licenses | Out-Null
+        Copy-Item (Join-Path $scratch "checkouts\CXXTagLib\LICENSE.txt") (Join-Path $licenses "TagLib.txt")
+        Copy-Item (Join-Path $zlibSource "LICENSE") (Join-Path $licenses "zlib.txt")
+        Set-Content -Encoding utf8 (Join-Path $licenses "Swift.txt") @(
+            "The Swift runtime, standard library and Foundation",
+            "Copyright (c) Apple Inc. and the Swift project authors",
+            "",
+            "Licensed under Apache License v2.0 with Runtime Library Exception.",
+            "See https://swift.org/LICENSE.txt for license information."
+        )
     }
 
     Write-Host "Building the app for $architecture..."
+    $project = Join-Path $windows "Tunetag\Tunetag.csproj"
+    Invoke-Checked "dotnet" @("restore", $project, "-r", "win-$architecture", "-p:Platform=$platform", "-nologo", "-v", "q")
+    $packages = if ($env:NUGET_PACKAGES) { $env:NUGET_PACKAGES } else { Join-Path $env:USERPROFILE ".nuget\packages" }
+    $licenses = Join-Path $build "licenses"
+    New-Item -ItemType Directory -Force $licenses | Out-Null
+    $appLicenses = @{
+        "Windows App SDK" = Get-ChildItem (Join-Path $packages "microsoft.windowsappsdk\*\license.txt") | Sort-Object FullName | Select-Object -Last 1
+        "Windows Community Toolkit" = Get-ChildItem (Join-Path $packages "communitytoolkit.winui.ui.controls.datagrid\*\License.md") | Sort-Object FullName | Select-Object -Last 1
+        ".NET" = Get-Item (Join-Path (Split-Path (Get-Command dotnet).Source) "LICENSE.txt")
+    }
+    foreach ($name in $appLicenses.Keys) { Copy-Item $appLicenses[$name].FullName (Join-Path $licenses "$name.txt") }
     Invoke-Checked "dotnet" @(
-        "publish", (Join-Path $windows "Tunetag\Tunetag.csproj"), "-c", $Configuration, "-r", "win-$architecture",
+        "publish", $project, "-c", $Configuration, "-r", "win-$architecture",
         "-p:Platform=$platform", "-o", (Join-Path $build "Tunetag-$architecture"), "-nologo", "-v", "q"
     )
 }

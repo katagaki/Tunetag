@@ -40,3 +40,4 @@ Each `build\Tunetag-<architecture>` folder runs as it is on a PC with nothing in
 - **TagLib.** `Prelude/Sources/CPrelude/PreludeTagFile.cpp` is the one implementation of tag reading and writing. The Apple apps reach it through an Objective-C class and Windows through a Swift one of the same shape. TagLib needs zlib, which `build.ps1` fetches and compiles.
 - **Lookup.** Albums are looked up by artist and album name. Recognizing songs by their audio needs ShazamKit, which Windows doesn't have.
 - **Strings.** The app reads the string tables `build.ps1` converts from its own catalogue (`Tunetag/Strings/Windows.xcstrings`) and the Apple apps' (`App/Mac/Mac.xcstrings`, `App/Shared/Localizable.xcstrings`).
+- **Attributions.** `build.ps1` gathers the licenses of TagLib, zlib, Swift, .NET, the Windows App SDK and the Windows Community Toolkit into a `Licenses` folder beside the app, which the settings list.
