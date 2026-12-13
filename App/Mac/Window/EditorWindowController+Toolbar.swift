@@ -54,7 +54,9 @@ extension EditorWindowController: NSToolbarDelegate {
 
     private func includeSubfoldersItem() -> NSToolbarItem {
         let label = MacText.string("Menu.IncludeSubfolders")
-        let image = NSImage(systemSymbolName: "folder.badge.plus", accessibilityDescription: label) ?? NSImage()
+        let image = NSImage(named: "IncludeSubfolders") ?? NSImage()
+        image.isTemplate = true
+        image.accessibilityDescription = label
         let group = NSToolbarItemGroup(
             itemIdentifier: .includeSubfolders,
             images: [image],

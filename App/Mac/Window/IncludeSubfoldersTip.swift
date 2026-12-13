@@ -19,7 +19,7 @@ struct IncludeSubfoldersTip: Tip {
     }
 
     var image: Image? {
-        Image(systemName: "folder.badge.plus")
+        Image("IncludeSubfolders")
     }
 
     var rules: [Rule] {
