@@ -77,13 +77,25 @@
                 </ResourceDictionary>
             </Grid.Resources>
             <ToggleButton x:Name="SidebarButton" Style="{StaticResource ToolToggle}" HorizontalAlignment="Left"><FontIcon Glyph="&#xE90C;" FontSize="16" /></ToggleButton>
-            <Border HorizontalAlignment="Center" CornerRadius="6" Padding="2" Background="{ThemeResource ControlAltFillColorSecondaryBrush}"
-                    BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}" BorderThickness="1">
-                <StackPanel Orientation="Horizontal" Spacing="2">
-                    <ToggleButton x:Name="GridButton" Style="{StaticResource ToolToggle}" Height="26"><FontIcon Glyph="&#xF0E2;" FontSize="14" /></ToggleButton>
-                    <ToggleButton x:Name="ListButton" Style="{StaticResource ToolToggle}" Height="26"><FontIcon Glyph="&#xE8FD;" FontSize="14" /></ToggleButton>
-                </StackPanel>
-            </Border>
+            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                <ToggleButton x:Name="IncludeSubfoldersButton" Style="{StaticResource ToolToggle}">
+                    <Viewbox Width="16" Height="16">
+                        <Canvas Width="24" Height="24">
+                            <Path Data="M2.5 10.2 C2.5 9.2 3.2 8.5 4.2 8.5 L7.4 8.5 C8.0 8.5 8.4 8.8 8.8 9.2 L9.6 10.2 C9.9 10.5 10.3 10.7 10.7 10.7 L16.8 10.7 C17.8 10.7 18.5 11.4 18.5 12.4 L18.5 18.8 C18.5 19.8 17.8 20.5 16.8 20.5 L4.2 20.5 C3.2 20.5 2.5 19.8 2.5 18.8 Z"
+                                  Stroke="{ThemeResource TextFillColorPrimaryBrush}" StrokeThickness="1.65" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                            <Path Data="M5.7 6.2 C5.7 5.2 6.3 4.5 7.2 4.5 L10.4 4.5 C11.0 4.5 11.4 4.8 11.8 5.2 L12.6 6.2 C12.9 6.5 13.3 6.7 13.7 6.7 L19.8 6.7 C20.8 6.7 21.5 7.4 21.5 8.4 L21.5 14.8 C21.5 15.5 21.2 16.0 20.6 16.2"
+                                  Stroke="{ThemeResource TextFillColorPrimaryBrush}" StrokeThickness="1.65" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                        </Canvas>
+                    </Viewbox>
+                </ToggleButton>
+                <Border CornerRadius="6" Padding="2" Background="{ThemeResource ControlAltFillColorSecondaryBrush}"
+                        BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}" BorderThickness="1">
+                    <StackPanel Orientation="Horizontal" Spacing="2">
+                        <ToggleButton x:Name="GridButton" Style="{StaticResource ToolToggle}" Height="26"><FontIcon Glyph="&#xF0E2;" FontSize="14" /></ToggleButton>
+                        <ToggleButton x:Name="ListButton" Style="{StaticResource ToolToggle}" Height="26"><FontIcon Glyph="&#xE8FD;" FontSize="14" /></ToggleButton>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
             <StackPanel Orientation="Horizontal" Spacing="2" HorizontalAlignment="Right">
                 <Button x:Name="TagsButton" Style="{StaticResource ToolButton}">
                     <FontIcon Glyph="&#xE8EC;" FontSize="16" />
@@ -120,13 +132,15 @@
             <Border x:Name="InspectorHost" Grid.Column="2" Width="340" />
         </Grid>
 
-        <StackPanel x:Name="Welcome" Grid.Row="1" Grid.RowSpan="2" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12" Visibility="Collapsed" Margin="24,0,24,48">
-            <Image Source="Assets/Tunetag.png" Width="72" Height="72" />
+        <StackPanel x:Name="Welcome" Grid.Row="1" Grid.RowSpan="2" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10" Visibility="Collapsed" Margin="24,0,24,48">
+            <Image Source="Assets/Tunetag.png" Width="72" Height="72" Margin="0,0,0,6" />
+            <TextBlock x:Name="WelcomeTitle" Style="{StaticResource SubtitleTextBlockStyle}" TextAlignment="Center" />
             <TextBlock x:Name="WelcomeText" Style="{StaticResource BodyTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="360" />
-            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" Margin="0,8,0,0">
-                <Button x:Name="WelcomeFilesButton" Style="{StaticResource AccentButtonStyle}" />
-                <Button x:Name="WelcomeFolderButton" />
+            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" Margin="0,10,0,0">
+                <Button x:Name="WelcomeFolderButton" Style="{StaticResource AccentButtonStyle}" />
+                <Button x:Name="WelcomeFilesButton" />
             </StackPanel>
         </StackPanel>
+        <TeachingTip x:Name="IncludeSubfoldersTip" Target="{x:Bind IncludeSubfoldersButton}" PreferredPlacement="Bottom" IsLightDismissEnabled="True" />
     </Grid>
 </Window>
