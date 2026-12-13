@@ -10,6 +10,7 @@ public static class Preferences
         public bool StartWithPreviousSelection { get; set; }
         public string ViewMode { get; set; } = "grid";
         public bool IncludeSubfolders { get; set; }
+        public bool HasSeenIncludeSubfoldersTip { get; set; }
         public bool ShowExtendedTags { get; set; }
         public List<string> ColumnOrder { get; set; } = new();
         public List<string> HiddenColumns { get; set; } = new();
@@ -67,6 +68,12 @@ public static class Preferences
     {
         get => values.IncludeSubfolders;
         set { values.IncludeSubfolders = value; Save(); IncludeSubfoldersChanged?.Invoke(); }
+    }
+
+    public static bool HasSeenIncludeSubfoldersTip
+    {
+        get => values.HasSeenIncludeSubfoldersTip;
+        set { values.HasSeenIncludeSubfoldersTip = value; Save(); }
     }
 
     /// Whether the inspector lists the file's other tags below the standard fields.

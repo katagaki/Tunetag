@@ -68,6 +68,7 @@ public sealed partial class MainWindow : Window
         BuildToolbar();
 
         browser.SelectionChanged += files => inspector.Select(files);
+        browser.HasHiddenSubfoldersChanged += OnHasHiddenSubfoldersChanged;
         inspector.Saved += files => browser.RefreshTags(files);
         inspector.DirtyChanged += dirty => DirtyDot.Visibility = dirty ? Visibility.Visible : Visibility.Collapsed;
         inspector.StateChanged += UpdateMenus;
@@ -96,11 +97,16 @@ public sealed partial class MainWindow : Window
         };
         Root.Drop += OnDrop;
 
-        WelcomeText.Text = Loc.T("OpenPanel.Message");
+        WelcomeTitle.Text = Loc.T("Welcome.Title");
+        WelcomeText.Text = Loc.T("Welcome.Message");
         WelcomeFilesButton.Content = Loc.T("Windows.OpenFiles");
         WelcomeFolderButton.Content = Loc.T("Windows.OpenFolder");
         WelcomeFilesButton.Click += (_, _) => OpenFiles();
         WelcomeFolderButton.Click += (_, _) => OpenFolder();
+
+        IncludeSubfoldersTip.Title = Loc.T("Tip.IncludeSubfolders.Title");
+        IncludeSubfoldersTip.Subtitle = Loc.T("Tip.IncludeSubfolders.Message");
+        IncludeSubfoldersTip.Closed += (_, _) => Preferences.HasSeenIncludeSubfoldersTip = true;
 
         ShowSession(null);
         _ = Start(paths);
@@ -123,6 +129,7 @@ public sealed partial class MainWindow : Window
         TitleText.Text = title;
         SubtitleText.Text = "";
         DirtyDot.Visibility = Visibility.Collapsed;
+        IncludeSubfoldersTip.IsOpen = false;
         Welcome.Visibility = session == null ? Visibility.Visible : Visibility.Collapsed;
         Panes.Visibility = Toolbar.Visibility = session == null ? Visibility.Collapsed : Visibility.Visible;
         Tree.RootNodes.Clear();
@@ -176,8 +183,25 @@ public sealed partial class MainWindow : Window
 
     void OnIncludeSubfoldersChanged()
     {
+        if (Preferences.IncludeSubfolders)
+        {
+            Preferences.HasSeenIncludeSubfoldersTip = true;
+            IncludeSubfoldersTip.IsOpen = false;
+        }
         if (Tree.SelectedNode is { } node) ShowNode(node, keepingSelection: true);
         UpdateMenus();
+    }
+
+    void OnHasHiddenSubfoldersChanged(bool hasHiddenSubfolders)
+    {
+        if (hasHiddenSubfolders && !Preferences.IncludeSubfolders && !Preferences.HasSeenIncludeSubfoldersTip && Toolbar.Visibility == Visibility.Visible)
+        {
+            IncludeSubfoldersTip.IsOpen = true;
+        }
+        else if (!hasHiddenSubfolders)
+        {
+            IncludeSubfoldersTip.IsOpen = false;
+        }
     }
 
     /// Opens what was chosen: here if the window shows nothing yet or was asked to, otherwise in a new window.
@@ -302,6 +326,7 @@ public sealed partial class MainWindow : Window
     void BuildToolbar()
     {
         ToolTipService.SetToolTip(SidebarButton, Loc.T("Menu.ShowSidebar"));
+        ToolTipService.SetToolTip(IncludeSubfoldersButton, Loc.T("Menu.IncludeSubfolders"));
         ToolTipService.SetToolTip(GridButton, Loc.T("ViewMode.Grid"));
         ToolTipService.SetToolTip(ListButton, Loc.T("ViewMode.List"));
         ToolTipService.SetToolTip(TagsButton, Loc.T("TagEditor.ExtendedTags"));
@@ -309,6 +334,7 @@ public sealed partial class MainWindow : Window
         TagsToggle.Text = Loc.T("Menu.ShowExtendedTags");
         TagsToggle.Click += (_, _) => Preferences.ShowExtendedTags = !Preferences.ShowExtendedTags;
         SidebarButton.Click += (_, _) => SetSidebarVisible(SidebarButton.IsChecked == true);
+        IncludeSubfoldersButton.Click += (_, _) => Preferences.IncludeSubfolders = IncludeSubfoldersButton.IsChecked == true;
         InspectorButton.Click += (_, _) => SetInspectorVisible(InspectorButton.IsChecked == true);
         GridButton.Click += (_, _) => SetViewMode("grid");
         ListButton.Click += (_, _) => SetViewMode("list");
@@ -325,6 +351,7 @@ public sealed partial class MainWindow : Window
         GridButton.IsChecked = browser.ViewMode == "grid";
         ListButton.IsChecked = browser.ViewMode == "list";
         subfoldersItem!.IsChecked = Preferences.IncludeSubfolders;
+        IncludeSubfoldersButton.IsChecked = Preferences.IncludeSubfolders;
         extendedTagsItem!.IsChecked = TagsToggle.IsChecked = Preferences.ShowExtendedTags;
         var sidebarVisible = SidebarHost.Visibility == Visibility.Visible;
         var inspectorVisible = InspectorHost.Visibility == Visibility.Visible;

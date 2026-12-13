@@ -30,17 +30,47 @@ public sealed class BrowserView : Grid
         </DataTemplate>
         """;
 
+    const string SectionHeaderTemplate = """
+        <DataTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation">
+            <Grid Margin="4,8,4,4">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,0,6">
+                    <FontIcon Glyph="&#xE8B7;" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                </StackPanel>
+                <Border Grid.Row="1" Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+            </Grid>
+        </DataTemplate>
+        """;
+
+    sealed class BrowserSection(string title, string folderPath, List<FileItem> items)
+    {
+        public string Title { get; } = title;
+        public string FolderPath { get; } = folderPath;
+        public List<FileItem> Items { get; } = items;
+    }
+
     /// Scans that finish sooner than this don't show the preparing indicator, so quick folders don't flicker.
     static readonly TimeSpan PreparingDelay = TimeSpan.FromSeconds(1);
 
     readonly EngineClient engine = EngineClient.Shared;
     readonly GridView grid;
     readonly DataGrid list;
+    readonly CollectionViewSource gridGroups = new() { IsSourceGrouped = true, ItemsPath = new PropertyPath("Items") };
+    readonly CollectionViewSource listGroups = new() { IsSourceGrouped = true, ItemsPath = new PropertyPath("Items") };
     readonly TextBlock emptyLabel;
     readonly StackPanel preparing;
     readonly Dictionary<string, FileItem> items = new(StringComparer.OrdinalIgnoreCase);
 
+    string? currentFolder;
+    bool showsSubfolders;
+    bool isSectioned;
     List<FileItem> files = new();
+    List<BrowserSection> sections = new();
     List<FileItem> selection = new();
     ListColumn? sortColumn;
     bool sortAscending = true;
@@ -53,6 +83,7 @@ public sealed class BrowserView : Grid
     public string? RootFolder { get; set; }
 
     public event Action<IReadOnlyList<FileItem>>? SelectionChanged;
+    public event Action<bool>? HasHiddenSubfoldersChanged;
 
     public BrowserView()
     {
@@ -63,6 +94,11 @@ public sealed class BrowserView : Grid
             Padding = new Thickness(12),
             IsItemClickEnabled = false,
         };
+        grid.GroupStyle.Add(new GroupStyle
+        {
+            HeaderTemplate = (DataTemplate)XamlReader.Load(SectionHeaderTemplate),
+            HidesIfEmpty = true,
+        });
         grid.SelectionChanged += (_, _) => TakeSelection(grid.SelectedItems.OfType<FileItem>());
         grid.RightTapped += OnRightTapped;
 
@@ -88,6 +124,7 @@ public sealed class BrowserView : Grid
         list.Resources["DataGridRowSelectedHoveredUnfocusedBackgroundOpacity"] = 0.3;
         list.SelectionChanged += (_, _) => TakeSelection(list.SelectedItems.OfType<FileItem>());
         list.Sorting += OnSorting;
+        list.LoadingRowGroup += OnLoadingRowGroup;
         list.RightTapped += OnRightTapped;
 
         emptyLabel = new TextBlock
@@ -160,17 +197,24 @@ public sealed class BrowserView : Grid
         scan?.Cancel();
         var cancellation = scan = new CancellationTokenSource();
         var includingSubfolders = Preferences.IncludeSubfolders;
+        currentFolder = item.Folder;
         var selectedPaths = keepingSelection ? selection.Select(file => file.Path).ToHashSet(StringComparer.OrdinalIgnoreCase) : new();
-        if (!keepingSelection) ShowFiles(new(), selectedPaths);
+        if (!keepingSelection) ShowFiles(new(), includingSubfolders, selectedPaths);
         emptyLabel.Visibility = Visibility.Collapsed;
         _ = ShowPreparingAfterDelay(cancellation.Token);
 
         List<string> paths;
+        bool hasHiddenSubfolders;
         try
         {
-            paths = await Task.Run(() => item.Folder != null
-                ? AudioFiles.InFolder(item.Folder, includingSubfolders, cancellation.Token)
-                : AudioFiles.InItems(item.Items, includingSubfolders, cancellation.Token));
+            (paths, hasHiddenSubfolders) = await Task.Run(() =>
+            {
+                var found = item.Folder != null
+                    ? AudioFiles.InFolder(item.Folder, includingSubfolders, cancellation.Token)
+                    : AudioFiles.InItems(item.Items, includingSubfolders, cancellation.Token);
+                var hidden = !includingSubfolders && item.Folder != null && AudioFiles.Subfolders(item.Folder).Count > 0;
+                return (found, hidden);
+            });
         }
         catch (OperationCanceledException)
         {
@@ -179,7 +223,8 @@ public sealed class BrowserView : Grid
         if (cancellation.IsCancellationRequested) return;
         cancellation.Cancel();
         preparing.Visibility = Visibility.Collapsed;
-        ShowFiles(paths.Select(Item).ToList(), selectedPaths);
+        ShowFiles(paths.Select(Item).ToList(), includingSubfolders, selectedPaths);
+        HasHiddenSubfoldersChanged?.Invoke(hasHiddenSubfolders);
     }
 
     FileItem Item(string path)
@@ -203,10 +248,11 @@ public sealed class BrowserView : Grid
         return AudioFiles.DisplayName(root) + folder[root.Length..];
     }
 
-    void ShowFiles(List<FileItem> newFiles, HashSet<string> selectedPaths)
+    void ShowFiles(List<FileItem> newFiles, bool includingSubfolders, HashSet<string> selectedPaths)
     {
+        showsSubfolders = includingSubfolders;
         files = newFiles;
-        SortFiles();
+        RebuildSections();
         selection = files.Where(file => selectedPaths.Contains(file.Path)).ToList();
         ReloadViews();
         emptyLabel.Visibility = files.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -214,11 +260,86 @@ public sealed class BrowserView : Grid
         SelectionChanged?.Invoke(selection);
     }
 
+    void RebuildSections()
+    {
+        if (!showsSubfolders || files.Count == 0)
+        {
+            sections = new();
+            isSectioned = false;
+            SortFiles(files);
+            return;
+        }
+
+        var grouped = new Dictionary<string, List<FileItem>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var file in files)
+        {
+            var folder = (Path.GetDirectoryName(file.Path) ?? "").TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            if (!grouped.TryGetValue(folder, out var list)) grouped[folder] = list = new();
+            list.Add(file);
+        }
+
+        var orderedFolders = grouped.Keys
+            .Select(folder => (folder, parts: folder.Split(Path.DirectorySeparatorChar).Append("").ToArray()))
+            .ToList();
+        orderedFolders.Sort((a, b) => AudioFiles.PathOrder(a.parts, b.parts));
+
+        var flattened = new List<FileItem>(files.Count);
+        var builtSections = new List<BrowserSection>(orderedFolders.Count);
+        foreach (var (folder, _) in orderedFolders)
+        {
+            var groupFiles = grouped[folder];
+            SortFiles(groupFiles);
+            flattened.AddRange(groupFiles);
+            builtSections.Add(new BrowserSection(SectionTitle(folder), folder, groupFiles));
+        }
+
+        files = flattened;
+        sections = builtSections;
+        var currentNorm = currentFolder?.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        isSectioned = builtSections.Count > 1 ||
+                      (builtSections.Count == 1 && !string.Equals(builtSections[0].FolderPath, currentNorm, StringComparison.OrdinalIgnoreCase));
+    }
+
+    string SectionTitle(string folder)
+    {
+        var normFolder = folder.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        var normCurrent = currentFolder?.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        if (normCurrent != null && string.Equals(normFolder, normCurrent, StringComparison.OrdinalIgnoreCase))
+            return AudioFiles.DisplayName(normFolder);
+        var baseFolder = (currentFolder ?? RootFolder)?.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        if (baseFolder != null)
+        {
+            var prefix = baseFolder + Path.DirectorySeparatorChar;
+            if (normFolder.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                return string.Join(" / ", normFolder[prefix.Length..].Split(Path.DirectorySeparatorChar));
+        }
+        return AudioFiles.DisplayName(normFolder);
+    }
+
+    void OnLoadingRowGroup(object? sender, DataGridRowGroupHeaderEventArgs e)
+    {
+        if (e.RowGroupHeader.CollectionViewGroup?.Group is not BrowserSection section) return;
+        e.RowGroupHeader.PropertyName = "";
+        e.RowGroupHeader.PropertyNameVisibility = Visibility.Collapsed;
+        e.RowGroupHeader.PropertyValue = section.Title;
+        e.RowGroupHeader.ItemCountVisibility = Visibility.Collapsed;
+    }
+
     void ReloadViews()
     {
         applyingSelection = true;
-        grid.ItemsSource = files;
-        list.ItemsSource = files;
+        if (isSectioned)
+        {
+            gridGroups.Source = sections;
+            listGroups.Source = sections;
+            grid.ItemsSource = gridGroups.View;
+            list.ItemsSource = listGroups.View;
+        }
+        else
+        {
+            grid.ItemsSource = files;
+            list.ItemsSource = files;
+        }
         applyingSelection = false;
         ApplySelection();
     }
@@ -310,10 +431,10 @@ public sealed class BrowserView : Grid
 
     /// Sorts by the clicked column. Sorting by folder orders by folder, then file name,
     /// and ties in other columns fall back to that order too.
-    void SortFiles()
+    void SortFiles(List<FileItem> target)
     {
         if (sortColumn is not { } column) return;
-        files.Sort((first, second) =>
+        target.Sort((first, second) =>
         {
             var order = 0;
             if (column.IsDate) order = first.Date(column).CompareTo(second.Date(column));
@@ -325,7 +446,7 @@ public sealed class BrowserView : Grid
 
     void ResortKeepingSelection()
     {
-        SortFiles();
+        RebuildSections();
         files = files.ToList();
         ReloadViews();
     }

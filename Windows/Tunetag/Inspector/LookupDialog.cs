@@ -60,6 +60,12 @@ public static class LookupDialog
         searchPanel.Children.Add(message);
         searchPanel.Children.Add(searchRow);
 
+        void UpdateSearch() =>
+            searchButton.IsEnabled = !busy.IsActive && (artistBox.Text.Trim().Length > 0 || albumBox.Text.Trim().Length > 0);
+        artistBox.TextChanged += (_, _) => UpdateSearch();
+        albumBox.TextChanged += (_, _) => UpdateSearch();
+        UpdateSearch();
+
         var detailPanel = new StackPanel { Spacing = 12 };
         var content = new ScrollViewer { Content = searchPanel, Width = 520, MaxHeight = 520, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(0, 0, 16, 0) };
         dialog.Content = content;
@@ -110,7 +116,7 @@ public static class LookupDialog
             finally
             {
                 busy.IsActive = false;
-                searchButton.IsEnabled = true;
+                UpdateSearch();
             }
         }
 
@@ -131,8 +137,19 @@ public static class LookupDialog
             };
             detailPanel.Children.Add(back);
 
-            var artwork = new Border { Width = 80, Height = 80, CornerRadius = new CornerRadius(6), Background = Themed.Brush("SubtleFillColorSecondaryBrush") };
-            if (Text("thumbnailURL") is { } thumbnail) artwork.Child = new Image { Source = new BitmapImage(new Uri(thumbnail)), Stretch = Stretch.UniformToFill };
+            var generic = dialog.ActualTheme == ElementTheme.Dark ? "AlbumGenericDark.svg" : "AlbumGeneric.svg";
+            var artImage = new Image
+            {
+                Source = new SvgImageSource(new Uri(Path.Combine(AppContext.BaseDirectory, "Assets", generic))),
+                Stretch = Stretch.UniformToFill,
+            };
+            if (Text("thumbnailURL") is { } thumbnail) artImage.Source = new BitmapImage(new Uri(thumbnail));
+            var artwork = new Border
+            {
+                Width = 80, Height = 80, CornerRadius = new CornerRadius(6),
+                Background = Themed.Brush("SubtleFillColorSecondaryBrush"),
+                Child = artImage,
+            };
             var genre = detail.TryGetProperty("genre", out var genreValue) ? genreValue.GetString() : null;
             var subtitle = string.Join(" · ", new[] { Text("year"), genre, Text("sourceName") }.Where(part => !string.IsNullOrEmpty(part)));
             var titles = new StackPanel { Spacing = 4, VerticalAlignment = VerticalAlignment.Center };
@@ -204,6 +221,14 @@ public static class LookupDialog
         }
 
         searchButton.Click += async (_, _) => await Search();
+        artistBox.KeyDown += (_, e) =>
+        {
+            if (e.Key == Windows.System.VirtualKey.Enter)
+            {
+                e.Handled = true;
+                albumBox.Focus(FocusState.Programmatic);
+            }
+        };
         albumBox.KeyDown += async (_, e) =>
         {
             if (e.Key == Windows.System.VirtualKey.Enter)
@@ -226,8 +251,11 @@ public static class LookupDialog
             var chosen = new JsonArray();
             foreach (var (field, box) in fieldBoxes.Where(f => f.Box.IsChecked == true)) chosen.Add(field);
             var result = await engine.Call("lookupApply", new JsonObject { ["release"] = release.DeepClone(), ["fields"] = chosen, ["pairs"] = pairs });
-            applied = true;
-            if (!result.Ok || !result.Result.GetProperty("applied").GetBoolean())
+            if (result.Ok && result.Result.GetProperty("applied").GetBoolean())
+            {
+                applied = true;
+            }
+            else
             {
                 e.Cancel = true;
                 detailPanel.Children.Insert(0, new TextBlock
