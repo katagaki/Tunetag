@@ -183,6 +183,18 @@ final class PreludeTests: XCTestCase {
         }
     }
 
+    func testTokens() {
+        func split(_ fileName: String) -> String {
+            TagTokens.replace("%SPLITFRONT%|%splitback%", fileName: fileName)
+        }
+        XCTAssertEqual(split("Rick Astley - Never Gonna Give You Up.mp3"), "Rick Astley|Never Gonna Give You Up")
+        XCTAssertEqual(split("Jay-Z - Numb.mp3"), "Jay-Z|Numb")
+        XCTAssertEqual(split("Artist - Song - Live.mp3"), "Artist|Song - Live")
+        XCTAssertEqual(split("Artist-Song.mp3"), "Artist|Song")
+        XCTAssertEqual(split("Song.mp3"), "Song|")
+        XCTAssertEqual(TagTokens.replace("%FILENAME%", fileName: "Jay-Z - Numb.mp3"), "Jay-Z - Numb")
+    }
+
     func testRemoveAllTags() throws {
         for name in Self.formats {
             let path = try copyOfFixture(name)
