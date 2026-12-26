@@ -27,7 +27,7 @@ NS_ASSUME_NONNULL_BEGIN
 /// Sets the values for a property. Passing nil or an empty array removes the property.
 - (void)setValues:(nullable NSArray<NSString *> *)values forProperty:(NSString *)key;
 
-/// Replaces the front cover. Passing nil removes it. Other pictures are kept.
+/// Replaces the front cover. Passing nil removes the picture that frontCover returns. Other pictures are kept.
 - (void)setFrontCover:(nullable NSData *)data;
 
 - (BOOL)save;

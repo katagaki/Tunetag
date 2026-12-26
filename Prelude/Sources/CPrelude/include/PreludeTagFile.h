@@ -36,7 +36,8 @@ const void *_Nullable prelude_tag_file_front_cover(PreludeTagFile *file, size_t 
 void prelude_tag_file_set_values(PreludeTagFile *file, const char *key,
                                  const char *_Nonnull const *_Nullable values, size_t count);
 
-/// Replaces the front cover, or removes it when there are no bytes. Other pictures are kept.
+/// Replaces the front cover, or removes the picture that is shown as it when there are no bytes.
+/// Other pictures are kept.
 void prelude_tag_file_set_front_cover(PreludeTagFile *file, const void *_Nullable bytes, size_t length);
 
 bool prelude_tag_file_save(PreludeTagFile *file);

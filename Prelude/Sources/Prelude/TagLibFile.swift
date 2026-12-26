@@ -59,7 +59,7 @@ public final class TagLibFile {
         }
     }
 
-    /// Replaces the front cover. Passing nil removes it. Other pictures are kept.
+    /// Replaces the front cover. Passing nil removes the picture that frontCover returns. Other pictures are kept.
     public func setFrontCover(_ data: Data?) {
         guard let data, !data.isEmpty else {
             prelude_tag_file_set_front_cover(file, nil, 0)
