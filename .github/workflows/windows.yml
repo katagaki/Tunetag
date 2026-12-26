@@ -157,6 +157,9 @@ jobs:
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
+        env:
+          # Hex. Avoids a pwsh startup crash until the runner images ship PowerShell/PowerShell#28186.
+          DOTNET_GCgen0size: "4000000"
         with:
           dotnet-version: "10.0.x"
 
