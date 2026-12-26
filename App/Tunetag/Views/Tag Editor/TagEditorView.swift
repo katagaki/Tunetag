@@ -33,9 +33,6 @@ struct TagEditorView: View {
     @State var isSidebarShown: Bool = false
     @FocusState var focusedField: FocusedField?
 
-    // Support for iOS 16
-    @State var showsLegacyTip: Bool = true
-
     @Environment(\.horizontalSizeClass) var horizontalSizeClass
 
     var usesWideLayout: Bool {
@@ -70,7 +67,6 @@ struct TagEditorView: View {
             }
         }
         .task {
-            showsLegacyTip = !UserDefaults.standard.bool(forKey: "LegacyTipsHidden.AvailableTokensTip")
             await readAllTagData()
         }
         .onChange(of: hasUnsavedChanges) { _, newValue in
@@ -149,13 +145,6 @@ struct TagEditorView: View {
             }
         } else {
             List {
-                if #unavailable(iOS 17.0) {
-                    TipSection(title: "TagEditor.Tip.Tokens.Title",
-                               message: "TagEditor.Tip.Tokens.Text",
-                               image: Image(systemName: "info.circle.fill"),
-                               showsTip: $showsLegacyTip)
-                    .editorRowBackground()
-                }
                 FileHeaderSection(filename: filename,
                                   albumArt: $tagData.albumArt,
                                   selectedAlbumArt: $selectedAlbumArt,
@@ -289,13 +278,8 @@ struct ProgressDonut: View {
 
 struct SaveButtonStyleModifier: ViewModifier {
     func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            content
-                .glassEffect(.regular.interactive())
-        } else {
-            content
-                .clipShape(RoundedRectangle(cornerRadius: 99))
-        }
+        content
+            .glassEffect(.regular.interactive())
     }
 }
 

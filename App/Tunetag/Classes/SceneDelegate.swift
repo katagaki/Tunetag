@@ -55,12 +55,10 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     // MARK: - Private helpers
 
     private func configureTipKit() {
-        if #available(iOS 17.0, *) {
-            try? Tips.configure([
-                .displayFrequency(.immediate),
-                .datastoreLocation(.applicationDefault)
-            ])
-        }
+        try? Tips.configure([
+            .displayFrequency(.immediate),
+            .datastoreLocation(.applicationDefault)
+        ])
     }
 
     private func promptReviewIfNeeded(in windowScene: UIWindowScene) {
@@ -78,6 +76,8 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let browser = window?.rootViewController else { return }
         let hostingController = UIHostingController(rootView: AttributionsView())
         browser.present(hostingController, animated: true)
+    }
+
     /// Opens files sent from another app, on top of anything that's already open so its edits are kept.
     private func openFiles(at urls: [URL]) {
         guard !urls.isEmpty, var presenter = window?.rootViewController else { return }
@@ -100,8 +100,6 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         }
 
         presentTagEditor(files: files, accessedURLs: accessedURLs, from: presenter)
-    }
-
     }
 
     private func presentTagEditor(files: [FSFile], accessedURLs: [URL],
