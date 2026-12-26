@@ -13,6 +13,7 @@ import TipKit
 struct TagEditorView: View {
 
     @State var files: [FSFile]
+    @Binding var isEdited: Bool
     @State var tagData = Tag()
     @State var loadedTagData = Tag()
     @State var selectedAlbumArt: PhotosPickerItem?
@@ -72,8 +73,8 @@ struct TagEditorView: View {
             showsLegacyTip = !UserDefaults.standard.bool(forKey: "LegacyTipsHidden.AvailableTokensTip")
             await readAllTagData()
         }
-        .onChange(of: showsLegacyTip) { _, _ in
-            UserDefaults.standard.setValue(!showsLegacyTip, forKey: "LegacyTipsHidden.AvailableTokensTip")
+        .onChange(of: hasUnsavedChanges) { _, newValue in
+            isEdited = newValue
         }
         .onChange(of: selectedAlbumArt) { _, _ in
             Task {
