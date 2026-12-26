@@ -22,6 +22,7 @@ struct OnlineReleaseView: View {
     @State var isLoading: Bool = true
     @State var isApplying: Bool = false
     @State var showsApplyError: Bool = false
+    @State var showsAlbumArtError: Bool = false
 
     var body: some View {
         List {
@@ -73,6 +74,11 @@ struct OnlineReleaseView: View {
         }
         .alert("TagEditor.SaveFailed.Message", isPresented: $showsApplyError) {
             Button("Shared.OK", role: .cancel) { }
+        }
+        .alert("OnlineLookup.AlbumArtFailed", isPresented: $showsAlbumArtError) {
+            Button("Shared.OK", role: .cancel) {
+                onApply()
+            }
         }
         .task {
             await load()
@@ -168,8 +174,10 @@ struct OnlineReleaseView: View {
         UIApplication.shared.isIdleTimerDisabled = true
         let fields = selectedFields
         var albumArt: Data?
+        var isAlbumArtMissing = false
         if fields.contains(.albumArt), let url = detail.release.artworkURL {
             albumArt = try? await LookupSource.data(from: url)
+            isAlbumArtMissing = albumArt == nil
         }
         let artwork = albumArt
         let tracks = Dictionary(uniqueKeysWithValues: detail.tracks.map { ($0.id, $0) })
@@ -184,10 +192,12 @@ struct OnlineReleaseView: View {
         }.value
         UIApplication.shared.isIdleTimerDisabled = false
         isApplying = false
-        if allApplied {
-            onApply()
-        } else {
+        if !allApplied {
             showsApplyError = true
+        } else if isAlbumArtMissing {
+            showsAlbumArtError = true
+        } else {
+            onApply()
         }
     }
 }
