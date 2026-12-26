@@ -106,7 +106,7 @@ final class BrowserViewController: NSViewController {
     /// Lists a sidebar node's files in the background. Showing another node
     /// cancels the scan, and a scan that runs long shows a preparing indicator.
     /// Reloading the same node keeps the files that are still there selected.
-    func show(_ kind: SidebarNode.Kind, keepingSelection: Bool = false) {
+    func show(_ kind: EditorSession, keepingSelection: Bool = false) {
         scanTask?.cancel()
         let includesSubfolders = Preferences.includesSubfolders
         if case .folder(let url) = kind {

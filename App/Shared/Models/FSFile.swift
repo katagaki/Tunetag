@@ -6,14 +6,11 @@
 //
 
 import Foundation
-import SwiftUI
-import UniformTypeIdentifiers
 
-struct FSFile: Hashable, Codable, Identifiable, Transferable {
+struct FSFile: Hashable, Identifiable {
 
     var name: String
     var path: String
-    var isArbitrarilyLoadedFromDragAndDrop: Bool = false
 
     var id: String {
         return path
@@ -21,10 +18,5 @@ struct FSFile: Hashable, Codable, Identifiable, Transferable {
 
     func hash(into hasher: inout Hasher) {
         hasher.combine(path)
-    }
-
-    static var transferRepresentation: some TransferRepresentation {
-        CodableRepresentation(for: FSFile.self, contentType: .audio)
-        ProxyRepresentation(exporting: \.name)
     }
 }

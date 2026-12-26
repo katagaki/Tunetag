@@ -9,10 +9,6 @@ struct ListSectionHeader: View {
 
     var text: String
 
-    init(text: String) {
-        self.text = text
-    }
-
     var body: some View {
         Text(LocalizedStringKey(text))
             .font(.body)

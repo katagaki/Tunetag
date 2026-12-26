@@ -14,10 +14,6 @@ final class TagSummaryCache {
     private var loadTask: Task<Void, Never>?
     var onUpdate: ((_ isComplete: Bool) -> Void)?
 
-    func summary(for file: FSFile) -> TagSummary? {
-        summaries[file.path]
-    }
-
     func value(for column: ListColumn, of file: FSFile) -> String {
         summaries[file.path]?.value(for: column) ?? ""
     }

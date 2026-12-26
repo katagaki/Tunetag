@@ -69,7 +69,6 @@ echo '{}' | plutil -convert xml1 -o "$OUTPUT" -
 plutil -insert dependencies -array "$OUTPUT"
 
 INDEX=0
-COUNT=0
 while IFS=$'\t' read -r _ name paths; do
     IFS='|' read -r -a path_array <<< "$paths"
 
@@ -91,9 +90,8 @@ while IFS=$'\t' read -r _ name paths; do
     plutil -insert "dependencies.$INDEX.licenseText" -string "$TEXT" "$OUTPUT"
 
     INDEX=$((INDEX + 1))
-    COUNT=$((COUNT + 1))
 done < "$SORTED_TSV"
 
 rm -f "$SORTED_TSV"
 
-echo "Generated $OUTPUT with $COUNT entries"
+echo "Generated $OUTPUT with $INDEX entries"

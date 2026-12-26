@@ -8,19 +8,14 @@ import Foundation
 @MainActor
 final class SidebarNode {
 
-    enum Kind: Sendable {
-        case folder(URL)
-        case files([URL])
-    }
-
-    let kind: Kind
+    let kind: EditorSession
     let isRoot: Bool
 
     /// The subfolders, or nil until they've been listed.
     private(set) var children: [SidebarNode]?
     private var childrenTask: Task<Void, Never>?
 
-    init(kind: Kind, isRoot: Bool = false) {
+    init(kind: EditorSession, isRoot: Bool = false) {
         self.kind = kind
         self.isRoot = isRoot
         if case .files = kind {
@@ -60,7 +55,7 @@ final class SidebarNode {
     }
 
     /// The audio files the browser shows for a node. This lists folders, so run it off the main thread.
-    nonisolated static func fileURLs(of kind: Kind, includingSubfolders: Bool) -> [URL] {
+    nonisolated static func fileURLs(of kind: EditorSession, includingSubfolders: Bool) -> [URL] {
         switch kind {
         case .folder(let url):
             return AudioFileLister.audioFileURLs(in: url, includingSubfolders: includingSubfolders)
