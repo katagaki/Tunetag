@@ -89,7 +89,10 @@ struct NumberPairRow: View {
                 TextField(MacText.shared("Tag.Total"), text: keepAwareBinding($total),
                           prompt: prompt(for: total, fallback: MacText.shared("Tag.Total")))
                 if isBatch {
-                    DontChangeButton(value: $number)
+                    DontChangeButton(value: Binding(get: { number ?? total }, set: { newValue in
+                        number = newValue
+                        total = newValue
+                    }))
                 }
             }
         }

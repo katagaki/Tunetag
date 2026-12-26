@@ -44,17 +44,21 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window = UIWindow(windowScene: windowScene)
         window?.rootViewController = browser
         window?.makeKeyAndVisible()
+
+        openFiles(at: connectionOptions.urlContexts.map(\.url))
+    }
+
+    func scene(_ scene: UIScene, openURLContexts urlContexts: Set<UIOpenURLContext>) {
+        openFiles(at: urlContexts.map(\.url))
     }
 
     // MARK: - Private helpers
 
     private func configureTipKit() {
-        if #available(iOS 17.0, *) {
-            try? Tips.configure([
-                .displayFrequency(.immediate),
-                .datastoreLocation(.applicationDefault)
-            ])
-        }
+        try? Tips.configure([
+            .displayFrequency(.immediate),
+            .datastoreLocation(.applicationDefault)
+        ])
     }
 
     private func promptReviewIfNeeded(in windowScene: UIWindowScene) {
@@ -72,6 +76,30 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let browser = window?.rootViewController else { return }
         let hostingController = UIHostingController(rootView: AttributionsView())
         browser.present(hostingController, animated: true)
+    }
+
+    /// Opens files sent from another app, on top of anything that's already open so its edits are kept.
+    private func openFiles(at urls: [URL]) {
+        guard !urls.isEmpty, var presenter = window?.rootViewController else { return }
+        while let presented = presenter.presentedViewController, !presented.isBeingDismissed {
+            presenter = presented
+        }
+        presentTagEditor(for: urls, from: presenter)
+    }
+
+    private func presentTagEditor(for urls: [URL], from presenter: UIViewController) {
+        var accessedURLs: [URL] = []
+        var files: [FSFile] = []
+
+        for url in urls {
+            _ = url.startAccessingSecurityScopedResource()
+            accessedURLs.append(url)
+            if TagLibFile.supportedExtensions().contains(url.pathExtension.lowercased()) {
+                files.append(FSFile(name: url.lastPathComponent, path: url.path(percentEncoded: false)))
+            }
+        }
+
+        presentTagEditor(files: files, accessedURLs: accessedURLs, from: presenter)
     }
 
     private func presentTagEditor(files: [FSFile], accessedURLs: [URL],
@@ -107,19 +135,6 @@ extension SceneDelegate: UIDocumentBrowserViewControllerDelegate {
 
     func documentBrowser(_ controller: UIDocumentBrowserViewController,
                          didPickDocumentsAt documentURLs: [URL]) {
-        var accessedURLs: [URL] = []
-        var files: [FSFile] = []
-
-        for url in documentURLs {
-            _ = url.startAccessingSecurityScopedResource()
-            accessedURLs.append(url)
-            if TagLibFile.supportedExtensions().contains(url.pathExtension.lowercased()) {
-                files.append(FSFile(name: url.lastPathComponent,
-                                    path: url.path(percentEncoded: false),
-                                    isArbitrarilyLoadedFromDragAndDrop: true))
-            }
-        }
-
-        presentTagEditor(files: files, accessedURLs: accessedURLs, from: controller)
+        presentTagEditor(for: documentURLs, from: controller)
     }
 }

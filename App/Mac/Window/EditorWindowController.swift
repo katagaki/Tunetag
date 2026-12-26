@@ -164,6 +164,26 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
         }
     }
 
+    var hasPendingEdits: Bool {
+        splitViewController?.inspectorModel.hasPendingEdits ?? false
+    }
+
+    func confirmLeavingEdits() async -> Bool {
+        guard hasPendingEdits, let splitViewController else { return true }
+        window?.makeKeyAndOrderFront(nil)
+        return await splitViewController.confirmLeavingEdits()
+    }
+
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        guard hasPendingEdits else { return true }
+        Task {
+            if await confirmLeavingEdits() {
+                sender.close()
+            }
+        }
+        return false
+    }
+
     func windowWillClose(_ notification: Notification) {
         tipTask?.cancel()
         tipTask = nil

@@ -43,7 +43,6 @@ public struct OnlineRelease: Identifiable, Hashable, Sendable {
     }
 }
 
-/// A track on an online release.
 public struct OnlineTrack: Identifiable, Hashable, Sendable {
     public var title: String
     public var artist: String
@@ -76,7 +75,6 @@ public struct OnlineTrack: Identifiable, Hashable, Sendable {
     }
 }
 
-/// An online release with its tracks and album-level values.
 public struct OnlineReleaseDetail: Sendable {
     public var release: OnlineRelease
     public var tracks: [OnlineTrack]

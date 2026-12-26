@@ -183,6 +183,108 @@ final class PreludeTests: XCTestCase {
         }
     }
 
+    /// Retypes the pictures of a fixture, whose picture types are stored as a single byte in ID3v2 APIC frames.
+    func copyOfMP3WithSinglePicture(type: UInt8) throws -> String {
+        let path = try copyOfFixture("mp3_v24.mp3")
+        let file = try XCTUnwrap(TagLibFile(path: path))
+        while file.frontCover != nil {
+            file.setFrontCover(nil)
+        }
+        file.setFrontCover(try coverData())
+        XCTAssertTrue(file.save())
+
+        var data = try Data(contentsOf: URL(filePath: path))
+        let mimeType = try XCTUnwrap(data.range(of: Data("image/png\0".utf8)))
+        XCTAssertEqual(data[mimeType.upperBound], 3)
+        data[mimeType.upperBound] = type
+        try data.write(to: URL(filePath: path))
+        return path
+    }
+
+    func pictureCount(at path: String) throws -> Int {
+        let file = try XCTUnwrap(TagLibFile(path: path))
+        var count = 0
+        while file.frontCover != nil {
+            file.setFrontCover(nil)
+            count += 1
+        }
+        return count
+    }
+
+    func testAlbumArtWithoutFrontCoverType() throws {
+        let other: UInt8 = 0
+        let backCover: UInt8 = 4
+        for type in [other, backCover] {
+            let path = try copyOfMP3WithSinglePicture(type: type)
+            let remover = try XCTUnwrap(TagLibFile(path: path))
+            XCTAssertNotNil(remover.frontCover)
+            TagWriter.apply(Tag(), to: remover, albumArtRemoved: true)
+            XCTAssertTrue(remover.save())
+            XCTAssertNil(try XCTUnwrap(TagLibFile(path: path)).frontCover, "Type \(type)")
+            try FileManager.default.removeItem(atPath: path)
+        }
+        for (type, expectedCount) in [(other, 1), (backCover, 2)] {
+            let path = try copyOfMP3WithSinglePicture(type: type)
+            let replacer = try XCTUnwrap(TagLibFile(path: path))
+            TagWriter.apply(Tag(), to: replacer, albumArt: try coverData())
+            XCTAssertTrue(replacer.save())
+            XCTAssertEqual(try pictureCount(at: path), expectedCount, "Type \(type)")
+            try FileManager.default.removeItem(atPath: path)
+        }
+    }
+
+    func testChangesKeepUneditedValues() throws {
+        for name in ["flac.flac", "vorbis.ogg", "mp3_v24.mp3", "m4a_aac.m4a"] {
+            let path = try copyOfFixture(name)
+            let setter = try XCTUnwrap(TagLibFile(path: path))
+            setter.setValues(["A", "B"], forProperty: TagKey.artist)
+            setter.setValues(["Rock", "Pop"], forProperty: TagKey.genre)
+            XCTAssertTrue(setter.save(), name)
+
+            let file = try XCTUnwrap(TagLibFile(path: path))
+            let loaded = Tag(from: TagSnapshot(file))
+            var edited = loaded
+            edited.title = "New Title"
+            edited.genre = "Jazz"
+            edited.comment = ""
+            let changes = edited.changes(from: loaded)
+            XCTAssertNil(changes.albumArt, name)
+            TagWriter.apply(changes, to: file)
+            XCTAssertTrue(file.save(), name)
+
+            let properties = try XCTUnwrap(TagLibFile(path: path)).properties
+            XCTAssertEqual(properties[TagKey.title], ["New Title"], name)
+            XCTAssertEqual(properties[TagKey.artist], ["A", "B"], name)
+            XCTAssertEqual(properties[TagKey.genre], ["Jazz"], name)
+            XCTAssertNil(properties[TagKey.comment], name)
+        }
+    }
+
+    func testChangesFromSameTagAreEmpty() throws {
+        let tag = Tag(from: TagSnapshot(try XCTUnwrap(TagLibFile(path: copyOfFixture("flac.flac")))))
+        var expected = Tag()
+        expected.isrc = tag.isrc
+        expected.musicBrainzReleaseID = tag.musicBrainzReleaseID
+        expected.musicBrainzRecordingID = tag.musicBrainzRecordingID
+        expected.replayGainTrackGain = tag.replayGainTrackGain
+        expected.replayGainTrackPeak = tag.replayGainTrackPeak
+        expected.replayGainAlbumGain = tag.replayGainAlbumGain
+        expected.replayGainAlbumPeak = tag.replayGainAlbumPeak
+        XCTAssertEqual(tag.changes(from: tag), expected)
+    }
+
+    func testTokens() {
+        func split(_ fileName: String) -> String {
+            TagTokens.replace("%SPLITFRONT%|%splitback%", fileName: fileName)
+        }
+        XCTAssertEqual(split("Rick Astley - Never Gonna Give You Up.mp3"), "Rick Astley|Never Gonna Give You Up")
+        XCTAssertEqual(split("Jay-Z - Numb.mp3"), "Jay-Z|Numb")
+        XCTAssertEqual(split("Artist - Song - Live.mp3"), "Artist|Song - Live")
+        XCTAssertEqual(split("Artist-Song.mp3"), "Artist|Song")
+        XCTAssertEqual(split("Song.mp3"), "Song|")
+        XCTAssertEqual(TagTokens.replace("%FILENAME%", fileName: "Jay-Z - Numb.mp3"), "Jay-Z - Numb")
+    }
+
     func testRemoveAllTags() throws {
         for name in Self.formats {
             let path = try copyOfFixture(name)

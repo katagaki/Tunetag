@@ -104,4 +104,26 @@ public struct Tag: Equatable, Sendable {
         replayGainAlbumGain = tagCombined.replayGainAlbumGain
         replayGainAlbumPeak = tagCombined.replayGainAlbumPeak
     }
+
+    /// The values that differ from the loaded ones. Unedited fields become nil, so writing leaves them as they are
+    /// in the file, including any extra values that the editor doesn't show.
+    public func changes(from loaded: Tag) -> Tag {
+        var changes = self
+        let textFields: [WritableKeyPath<Tag, String?>] = [
+            \.title, \.artist, \.album, \.albumArtist, \.year, \.track, \.trackTotal, \.genre, \.composer,
+            \.discNumber, \.discTotal, \.grouping, \.bpm, \.comment, \.lyrics, \.titleSortOrder,
+            \.artistSortOrder, \.albumSortOrder, \.albumArtistSortOrder, \.composerSortOrder, \.conductor,
+            \.publisher, \.copyright, \.encodedBy
+        ]
+        for field in textFields where self[keyPath: field] == loaded[keyPath: field] {
+            changes[keyPath: field] = nil
+        }
+        if isCompilation == loaded.isCompilation {
+            changes.isCompilation = nil
+        }
+        if albumArt == loaded.albumArt {
+            changes.albumArt = nil
+        }
+        return changes
+    }
 }

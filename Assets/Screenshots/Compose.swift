@@ -330,15 +330,6 @@ func compose(_ scene: Scene, platform: Platform, layout: Layout, base: URL) thro
                               locations: nil)!
     context.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 0, y: canvas.height), options: [])
 
-    // Caption
-    let titleFont = NSFont(name: layout.titleFont, size: platform.titleSize)!
-    let subtitleFont = NSFont(name: layout.subtitleFont, size: platform.subtitleSize)!
-    let titleTop = canvas.height * platform.titleTop
-    let titleHeight = drawCentered(scene.title, font: titleFont, color: .white, centerX: canvas.width / 2,
-                                   top: titleTop, maxWidth: canvas.width * 0.92)
-    drawCentered(scene.subtitle, font: subtitleFont, color: .white, centerX: canvas.width / 2,
-                 top: titleTop + titleHeight + platform.subtitleSize * 0.05, maxWidth: canvas.width * 0.92)
-
     // Device
     guard let image = NSImage(contentsOf: base.appending(path: scene.capture)),
           let capture = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
@@ -373,6 +364,15 @@ func compose(_ scene: Scene, platform: Platform, layout: Layout, base: URL) thro
         screenRect = CGRect(x: origin.x + bezel, y: origin.y + bezel,
                             width: captureSize.width * scale, height: captureSize.height * scale)
     }
+
+    // Caption, over the device's shadow
+    let titleFont = NSFont(name: layout.titleFont, size: platform.titleSize)!
+    let subtitleFont = NSFont(name: layout.subtitleFont, size: platform.subtitleSize)!
+    let titleTop = canvas.height * platform.titleTop
+    let titleHeight = drawCentered(scene.title, font: titleFont, color: .white, centerX: canvas.width / 2,
+                                   top: titleTop, maxWidth: canvas.width * 0.92)
+    drawCentered(scene.subtitle, font: subtitleFont, color: .white, centerX: canvas.width / 2,
+                 top: titleTop + titleHeight + platform.subtitleSize * 0.05, maxWidth: canvas.width * 0.92)
 
     // Fade to black where the device runs off the bottom
     if let fadeFrom = scene.fadeFrom ?? platform.fadeFrom {

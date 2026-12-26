@@ -11,10 +11,12 @@ struct TagEditorSheet: View {
     var files: [FSFile]
     var accessedURLs: [URL] = []
     @State var showsTokens: Bool = false
+    @State var hasUnsavedChanges: Bool = false
+    @State var showsDiscardConfirmation: Bool = false
 
     var body: some View {
         NavigationStack {
-            TagEditorView(files: files)
+            TagEditorView(files: files, isEdited: $hasUnsavedChanges)
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button("TagEditor.Tokens.Title", systemImage: "questionmark") {
@@ -27,26 +29,23 @@ struct TagEditorSheet: View {
                         }
                     }
                     ToolbarItem(placement: .topBarTrailing) {
-                        if #available(iOS 26.0, *) {
-                            Button(role: .close) {
+                        Button(role: .close) {
+                            if hasUnsavedChanges {
+                                showsDiscardConfirmation = true
+                            } else {
                                 dismiss()
                             }
-                        } else {
-                            Button {
+                        }
+                        .confirmationDialog("TagEditor.DiscardChanges.Confirm", isPresented: $showsDiscardConfirmation,
+                                            titleVisibility: .visible) {
+                            Button("TagEditor.DiscardChanges", role: .destructive) {
                                 dismiss()
-                            } label: {
-                                Image(systemName: "xmark")
-                                    .font(.footnote.weight(.bold))
-                                    .padding(7)
-                                    .background(Color(.systemFill), in: Circle())
                             }
-                            .buttonStyle(.plain)
                         }
                     }
                 }
         }
         .onDisappear {
-            files.forEach { URL(filePath: $0.path).stopAccessingSecurityScopedResource() }
             accessedURLs.forEach { $0.stopAccessingSecurityScopedResource() }
         }
     }

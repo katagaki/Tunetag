@@ -147,17 +147,8 @@ struct TagFieldCard<Content: View>: View {
     var title: String
     var footer: String?
     var isExpanded: Binding<Bool>?
-    var minimumColumnWidth: CGFloat
+    var minimumColumnWidth: CGFloat = 220.0
     @ViewBuilder var content: () -> Content
-
-    init(title: String, footer: String? = nil, isExpanded: Binding<Bool>? = nil,
-         minimumColumnWidth: CGFloat = 220.0, @ViewBuilder content: @escaping () -> Content) {
-        self.title = title
-        self.footer = footer
-        self.isExpanded = isExpanded
-        self.minimumColumnWidth = minimumColumnWidth
-        self.content = content
-    }
 
     var showsContent: Bool {
         isExpanded?.wrappedValue ?? true

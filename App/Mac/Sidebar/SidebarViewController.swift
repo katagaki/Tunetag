@@ -10,12 +10,10 @@ final class SidebarViewController: NSViewController {
     let rootNode: SidebarNode
     let outlineView = NSOutlineView()
     var onSelect: ((SidebarNode) -> Void)?
+    private(set) var isRestoringSelection = false
 
     init(session: EditorSession) {
-        switch session {
-        case .folder(let url): rootNode = SidebarNode(kind: .folder(url), isRoot: true)
-        case .files(let urls): rootNode = SidebarNode(kind: .files(urls), isRoot: true)
-        }
+        rootNode = SidebarNode(kind: session, isRoot: true)
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -43,6 +41,14 @@ final class SidebarViewController: NSViewController {
 
     var selectedNode: SidebarNode? {
         outlineView.item(atRow: outlineView.selectedRow) as? SidebarNode
+    }
+
+    /// Highlights a node again without showing it again.
+    func restoreSelection(to node: SidebarNode) {
+        isRestoringSelection = true
+        defer { isRestoringSelection = false }
+        let row = outlineView.row(forItem: node)
+        outlineView.selectRowIndexes(row >= 0 ? IndexSet(integer: row) : [], byExtendingSelection: false)
     }
 
     func selectInitialNode() {

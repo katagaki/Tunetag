@@ -25,7 +25,6 @@ public enum LookupField: String, CaseIterable, Identifiable, Sendable {
         rawValue
     }
 
-    /// Whether the release has a value for the field.
     public func isAvailable(in detail: OnlineReleaseDetail) -> Bool {
         switch self {
         case .genre: return detail.genre != nil

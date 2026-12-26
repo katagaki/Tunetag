@@ -14,6 +14,7 @@ final class EditorSplitViewController: NSSplitViewController {
     let inspectorModel = TagInspectorModel()
     var onDirtyChange: ((Bool) -> Void)?
     var onDrop: (([URL]) -> Void)?
+    private var shownNode: SidebarNode?
     private var includeSubfoldersObserver: NSObjectProtocol?
     private var showExtendedTagsObserver: NSObjectProtocol?
 
@@ -30,14 +31,13 @@ final class EditorSplitViewController: NSSplitViewController {
             browserViewController.rootFolder = url
         }
         sidebarViewController.onSelect = { [weak self] node in
-            self?.browserViewController.show(node.kind)
-            self?.view.window?.subtitle = node.isRoot ? "" : node.title
+            self?.select(node)
         }
         includeSubfoldersObserver = NotificationCenter.default.addObserver(
             forName: .includeSubfoldersDidChange, object: nil, queue: .main
         ) { [weak self] _ in
             MainActor.assumeIsolated {
-                guard let self, let node = self.sidebarViewController.selectedNode else { return }
+                guard let self, let node = self.shownNode else { return }
                 self.browserViewController.show(node.kind, keepingSelection: true)
             }
         }
@@ -53,6 +53,12 @@ final class EditorSplitViewController: NSSplitViewController {
         }
         browserViewController.onHasHiddenSubfoldersChange = { hasHiddenSubfolders in
             IncludeSubfoldersTip.hasHiddenSubfolders = hasHiddenSubfolders
+        }
+        browserViewController.hasPendingEdits = { [weak self] in
+            self?.inspectorModel.hasPendingEdits ?? false
+        }
+        browserViewController.confirmLeavingEdits = { [weak self] in
+            await self?.confirmLeavingEdits() ?? true
         }
         inspectorModel.onSave = { [weak self] files in
             self?.browserViewController.refreshTags(of: files)
@@ -91,5 +97,52 @@ final class EditorSplitViewController: NSSplitViewController {
     override func viewDidAppear() {
         super.viewDidAppear()
         sidebarViewController.selectInitialNode()
+    }
+
+    private func select(_ node: SidebarNode) {
+        guard inspectorModel.hasPendingEdits, let shownNode else {
+            show(node)
+            return
+        }
+        Task {
+            if await confirmLeavingEdits() {
+                show(node)
+            } else {
+                sidebarViewController.restoreSelection(to: shownNode)
+            }
+        }
+    }
+
+    private func show(_ node: SidebarNode) {
+        shownNode = node
+        browserViewController.show(node.kind)
+        view.window?.subtitle = node.isRoot ? "" : node.title
+    }
+
+    /// Asks whether to save unsaved edits, and returns whether they can be left behind.
+    func confirmLeavingEdits() async -> Bool {
+        if inspectorModel.isSaving {
+            guard await inspectorModel.waitForWriting() else { return false }
+        }
+        guard inspectorModel.isDirty else { return true }
+        guard let window = view.window, window.attachedSheet == nil else { return false }
+        let alert = NSAlert()
+        alert.messageText = MacText.string("Unsaved.Title")
+        alert.informativeText = MacText.string("Unsaved.Message")
+        alert.addButton(withTitle: MacText.shared("Shared.Save")).isEnabled = inspectorModel.canSave
+        alert.addButton(withTitle: MacText.shared("Shared.Cancel")).keyEquivalent = "\u{1b}"
+        let discardButton = alert.addButton(withTitle: MacText.string("Unsaved.DontSave"))
+        discardButton.hasDestructiveAction = true
+        discardButton.keyEquivalent = "d"
+        discardButton.keyEquivalentModifierMask = .command
+        switch await alert.beginSheetModal(for: window) {
+        case .alertFirstButtonReturn:
+            return await inspectorModel.saveAndWait()
+        case .alertThirdButtonReturn:
+            inspectorModel.discardEdits()
+            return true
+        default:
+            return false
+        }
     }
 }

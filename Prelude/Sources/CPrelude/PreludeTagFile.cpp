@@ -27,6 +27,12 @@ static bool IsFrontCover(const TagLib::VariantMap &picture) {
     return picture.value("pictureType").value<TagLib::String>() == kFrontCoverType;
 }
 
+/// Whether a picture's type says nothing about what it shows, or its format has no picture types (such as MP4).
+static bool IsUntypedPicture(const TagLib::VariantMap &picture) {
+    const auto type = picture.value("pictureType").value<TagLib::String>();
+    return type.isEmpty() || type == "Other";
+}
+
 static TagLib::String ToTagLibString(const char *string) {
     return TagLib::String(string, TagLib::String::UTF8);
 }
@@ -204,15 +210,12 @@ void prelude_tag_file_set_front_cover(PreludeTagFile *file, const void *bytes, s
     try {
         const auto existing = file->fileRef->complexProperties("PICTURE");
         bool hasFrontCover = false;
-        bool hasPictureTypes = false;
         for (const auto &picture : existing) {
-            if (picture.contains("pictureType")) {
-                hasPictureTypes = true;
-                if (IsFrontCover(picture)) {
-                    hasFrontCover = true;
-                }
+            if (IsFrontCover(picture)) {
+                hasFrontCover = true;
             }
         }
+        const bool addsCover = bytes != nullptr && length > 0;
 
         TagLib::List<TagLib::VariantMap> pictures;
         bool isFirst = true;
@@ -221,8 +224,8 @@ void prelude_tag_file_set_front_cover(PreludeTagFile *file, const void *bytes, s
             if (hasFrontCover) {
                 isFrontCover = IsFrontCover(picture);
             } else {
-                // Formats without picture types (such as MP4) treat the first picture as the cover
-                isFrontCover = !hasPictureTypes && isFirst;
+                // The first picture is shown as the cover. Adding a cover keeps it if it's typed, such as a back cover
+                isFrontCover = isFirst && (!addsCover || IsUntypedPicture(picture));
             }
             isFirst = false;
             if (!isFrontCover) {
@@ -230,7 +233,7 @@ void prelude_tag_file_set_front_cover(PreludeTagFile *file, const void *bytes, s
             }
         }
 
-        if (bytes != nullptr && length > 0) {
+        if (addsCover) {
             TagLib::VariantMap picture;
             picture.insert("data", TagLib::ByteVector(static_cast<const char *>(bytes),
                                                       static_cast<unsigned int>(length)));
