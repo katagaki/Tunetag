@@ -8,17 +8,11 @@ import SwiftUI
 
 struct ExtendedTagsView: View {
 
-    struct Field: Identifiable, Equatable {
-        let id = UUID()
-        var key: String
-        var value: String
-    }
-
     var file: FSFile
     var onSave: () -> Void
 
-    @State var fields: [Field] = []
-    @State var loadedFields: [Field] = []
+    @State var fields: [ExtendedTagField] = []
+    @State var loadedFields: [ExtendedTagField] = []
     @State var isLoading: Bool = true
     @State var isSaving: Bool = false
     @State var showsAddField: Bool = false
@@ -124,7 +118,7 @@ struct ExtendedTagsView: View {
         let key = normalizedKey(newFieldKey)
         guard !key.isEmpty else { return }
         withAnimation {
-            fields.append(Field(key: key, value: newFieldValue))
+            fields.append(ExtendedTagField(key: key, value: newFieldValue))
         }
     }
 
@@ -133,12 +127,7 @@ struct ExtendedTagsView: View {
         let properties = await Task.detached(priority: .userInitiated) {
             TagLibFile(path: path)?.properties ?? [:]
         }.value
-        let sortedKeys = properties.keys.sorted {
-            TagKey.displayName(for: $0).localizedStandardCompare(TagKey.displayName(for: $1)) == .orderedAscending
-        }
-        let loaded = sortedKeys.flatMap { key in
-            (properties[key] ?? []).map { Field(key: key, value: $0) }
-        }
+        let loaded = ExtendedTagField.fields(from: properties)
         fields = loaded
         loadedFields = loaded
         isLoading = false
@@ -147,30 +136,26 @@ struct ExtendedTagsView: View {
     func save() async {
         isSaving = true
         let path = file.path
-        let originalKeys = Set(loadedFields.map(\.key))
-        var newValues: [String: [String]] = [:]
-        for field in fields where !field.value.isEmpty {
-            newValues[field.key, default: []].append(field.value)
-        }
-        let values = newValues
+        let changes = ExtendedTagField.propertyChanges(from: loadedFields, to: fields)
         let result = await Task.detached(priority: .userInitiated) { () -> (saved: Bool, unsupported: [String]) in
             guard let tagFile = TagLibFile(path: path) else { return (false, []) }
-            for key in originalKeys where values[key] == nil {
-                tagFile.setValues(nil, forProperty: key)
-            }
-            for (key, keyValues) in values {
-                tagFile.setValues(keyValues, forProperty: key)
+            for (key, values) in changes {
+                tagFile.setValues(values.isEmpty ? nil : values, forProperty: key)
             }
             let saved = tagFile.save()
             return (saved, tagFile.unsupportedProperties)
         }.value
 
+        guard result.saved else {
+            // Keeps the edits on screen, so saving can be tried again
+            isSaving = false
+            showsSaveError = true
+            return
+        }
         await load()
         isSaving = false
         onSave()
-        if !result.saved {
-            showsSaveError = true
-        } else if !result.unsupported.isEmpty {
+        if !result.unsupported.isEmpty {
             unsupportedKeys = result.unsupported
             showsUnsupportedKeys = true
         }

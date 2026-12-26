@@ -13,7 +13,6 @@ import Prelude
 final class TagInspectorModel {
 
     private static let selectionDebounce: Duration = .milliseconds(250)
-    private static let maxConcurrentSaves = 4
 
     private(set) var files: [FSFile] = []
     private(set) var loadedFiles: [FSFile] = []
@@ -48,6 +47,7 @@ final class TagInspectorModel {
     }
 
     @ObservationIgnored private var loadTask: Task<Void, Never>?
+    @ObservationIgnored private var writeTask: Task<Bool, Never>?
     @ObservationIgnored private var wasDirty = false
     @ObservationIgnored var onSave: (([FSFile]) -> Void)?
     @ObservationIgnored var onDirtyChange: ((Bool) -> Void)?
@@ -58,6 +58,11 @@ final class TagInspectorModel {
 
     var isDirty: Bool {
         !loadedFiles.isEmpty && (tag != loadedTag || isAlbumArtRemoved || extendedFields != loadedExtendedFields)
+    }
+
+    /// Whether edits would be lost by showing other files or closing the window.
+    var hasPendingEdits: Bool {
+        isDirty || isSaving
     }
 
     var canEditExtendedTags: Bool {
@@ -83,7 +88,7 @@ final class TagInspectorModel {
 
     func reloadAfterOnlineLookup(_ writtenFiles: [FSFile]) {
         Task {
-            await finishWriting(writtenFiles, succeeded: true) { }
+            await finishWriting(writtenFiles)
         }
     }
 
@@ -107,39 +112,49 @@ final class TagInspectorModel {
     func save() {
         guard canSave else { return }
         let savingFiles = files
-        let savingTag = tag
+        let changes = tag.changes(from: loadedTag)
         let albumArtRemoved = isAlbumArtRemoved
-        let savingProperties = extendedFields != loadedExtendedFields ? extendedPropertyChanges() : [:]
+        let savingProperties = extendedFields != loadedExtendedFields
+            ? ExtendedTagField.propertyChanges(from: loadedExtendedFields, to: extendedFields)
+            : [:]
         isSaving = true
         savedFileCount = 0
-        Task {
-            let allSaved = await withTaskGroup(of: Bool.self) { group in
-                var iterator = savingFiles.makeIterator()
-                var allSaved = true
-                func addNext() -> Bool {
-                    guard let file = iterator.next() else { return false }
-                    group.addTask {
-                        await TagFileIO.save(savingTag, to: file, albumArtRemoved: albumArtRemoved,
-                                             properties: savingProperties)
-                    }
-                    return true
-                }
-                var startedSaves = 0
-                while startedSaves < Self.maxConcurrentSaves && addNext() {
-                    startedSaves += 1
-                }
-                while let saved = await group.next() {
-                    allSaved = allSaved && saved
-                    savedFileCount += 1
-                    _ = addNext()
-                }
-                return allSaved
+        writeTask = Task {
+            let allSaved = await TagFileIO.saveAll(changes, to: savingFiles, albumArtRemoved: albumArtRemoved,
+                                                   properties: savingProperties) { _ in
+                self.savedFileCount += 1
             }
-            await finishWriting(savingFiles, succeeded: allSaved) { self.isShowingSaveError = true }
-            if allSaved && loadedFiles == savingFiles {
+            guard allSaved else {
+                // Keeps the edits in the form, so saving can be tried again
+                onSave?(savingFiles)
+                isSaving = false
+                isShowingSaveError = true
+                return false
+            }
+            await finishWriting(savingFiles)
+            if loadedFiles == savingFiles {
                 reportUnsupportedKeys(in: savingProperties)
             }
+            return !isShowingUnsupportedKeys
         }
+    }
+
+    /// Saves the edits, and returns whether everything was saved.
+    func saveAndWait() async -> Bool {
+        guard canSave else { return false }
+        save()
+        return await waitForWriting()
+    }
+
+    /// Waits for files that are being written, and returns whether everything was written.
+    func waitForWriting() async -> Bool {
+        await writeTask?.value ?? true
+    }
+
+    func discardEdits() {
+        tag = loadedTag
+        isAlbumArtRemoved = false
+        extendedFields = loadedExtendedFields
     }
 
     func addExtendedField(key: String, value: String) {
@@ -148,18 +163,6 @@ final class TagInspectorModel {
 
     func removeExtendedField(_ field: ExtendedTagField) {
         extendedFields.removeAll { $0.id == field.id }
-    }
-
-    /// Every extended property's new values, where an empty array removes a property that was deleted.
-    private func extendedPropertyChanges() -> [String: [String]] {
-        var changes: [String: [String]] = [:]
-        for field in loadedExtendedFields {
-            changes[field.key] = []
-        }
-        for field in extendedFields where !field.value.isEmpty {
-            changes[field.key, default: []].append(field.value)
-        }
-        return changes
     }
 
     /// Lists the saved properties that didn't come back when the file was read again.
@@ -176,27 +179,26 @@ final class TagInspectorModel {
         let removingFiles = loadedFiles
         isSaving = true
         savedFileCount = 0
-        Task {
+        writeTask = Task {
             var allRemoved = true
             for file in removingFiles {
                 let removed = await TagFileIO.removeAllTags(from: file)
                 allRemoved = allRemoved && removed
                 savedFileCount += 1
             }
-            await finishWriting(removingFiles, succeeded: allRemoved) { self.isShowingRemoveTagsError = true }
+            await finishWriting(removingFiles)
+            isShowingRemoveTagsError = !allRemoved
+            return allRemoved
         }
     }
 
     /// Re-reads the files that were written, so tokens show as the values they became.
-    private func finishWriting(_ writtenFiles: [FSFile], succeeded: Bool, onFailure: () -> Void) async {
+    private func finishWriting(_ writtenFiles: [FSFile]) async {
         onSave?(writtenFiles)
         if writtenFiles == files {
             await load(writtenFiles)
         }
         isSaving = false
-        if !succeeded {
-            onFailure()
-        }
     }
 
     private func load(_ filesToLoad: [FSFile]) async {
@@ -208,18 +210,10 @@ final class TagInspectorModel {
             return (TagSnapshot(file), file.properties)
         }.value
         guard !Task.isCancelled, filesToLoad == files else { return }
-        show(snapshot.map { Tag(from: $0) } ?? Tag(), extendedFields: Self.extendedFields(from: properties),
+        show(snapshot.map { Tag(from: $0) } ?? Tag(),
+             extendedFields: ExtendedTagField.fields(from: properties, excluding: TagKey.editorKeys),
              for: filesToLoad)
         isLoading = false
-    }
-
-    private static func extendedFields(from properties: [String: [String]]) -> [ExtendedTagField] {
-        let sortedKeys = properties.keys.filter { !TagKey.editorKeys.contains($0) }.sorted {
-            TagKey.displayName(for: $0).localizedStandardCompare(TagKey.displayName(for: $1)) == .orderedAscending
-        }
-        return sortedKeys.flatMap { key in
-            (properties[key] ?? []).map { ExtendedTagField(key: key, value: $0) }
-        }
     }
 
     private func show(_ newTag: Tag, extendedFields newExtendedFields: [ExtendedTagField], for newFiles: [FSFile]) {
@@ -236,11 +230,4 @@ final class TagInspectorModel {
         wasDirty = isDirty
         onDirtyChange?(isDirty)
     }
-}
-
-/// One value of a raw tag property. Properties with several values have a field for each.
-struct ExtendedTagField: Identifiable, Equatable {
-    let id = UUID()
-    var key: String
-    var value: String
 }

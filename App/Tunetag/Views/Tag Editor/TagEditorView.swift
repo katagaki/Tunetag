@@ -184,7 +184,9 @@ struct TagEditorView: View {
                         changeSaveState(to: .saving)
                         UIApplication.shared.isIdleTimerDisabled = true
                         let allSaved = await saveAllTagData()
-                        await readAllTagData()
+                        if allSaved {
+                            await readAllTagData()
+                        }
                         UIApplication.shared.isIdleTimerDisabled = false
                         changeSaveState(to: allSaved ? .saved : .notSaved)
                         showsSaveError = !allSaved

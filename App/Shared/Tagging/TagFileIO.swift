@@ -14,6 +14,35 @@ import AppKit
 /// Writes tags to files, shared by the iOS editor and the Mac inspector.
 enum TagFileIO {
 
+    private static let maxConcurrentSaves = 4
+
+    /// Saves several files at once, and returns whether they were all saved.
+    nonisolated static func saveAll(_ tag: Tag, to files: [FSFile], albumArtRemoved: Bool,
+                                    properties: [String: [String]] = [:],
+                                    onProgress: @MainActor @Sendable (_ saved: Bool) -> Void) async -> Bool {
+        await withTaskGroup(of: Bool.self) { group in
+            var iterator = files.makeIterator()
+            var allSaved = true
+            func addNext() -> Bool {
+                guard let file = iterator.next() else { return false }
+                group.addTask {
+                    await save(tag, to: file, albumArtRemoved: albumArtRemoved, properties: properties)
+                }
+                return true
+            }
+            var startedSaves = 0
+            while startedSaves < maxConcurrentSaves && addNext() {
+                startedSaves += 1
+            }
+            while let saved = await group.next() {
+                allSaved = allSaved && saved
+                await onProgress(saved)
+                _ = addNext()
+            }
+            return allSaved
+        }
+    }
+
     /// - Parameter properties: Raw property values to write after the tag, where an empty array removes the property.
     nonisolated static func save(_ tag: Tag, to file: FSFile, albumArtRemoved: Bool,
                                  properties: [String: [String]] = [:]) async -> Bool {
