@@ -2,6 +2,13 @@
 
 import PackageDescription
 
+// The Objective-C wrapper is only for Apple platforms; elsewhere Prelude wraps the C interface in Swift.
+#if canImport(Darwin)
+let objectiveCSources: [String] = []
+#else
+let objectiveCSources = ["TagLibFile.mm"]
+#endif
+
 let package = Package(
     name: "Prelude",
     platforms: [
@@ -10,7 +17,8 @@ let package = Package(
     ],
     products: [
         .library(name: "Prelude", targets: ["Prelude"]),
-        .library(name: "PreludeLookup", targets: ["PreludeLookup"])
+        .library(name: "PreludeLookup", targets: ["PreludeLookup"]),
+        .library(name: "TunetagCore", type: .dynamic, targets: ["PreludeBridge"])
     ],
     dependencies: [
         .package(url: "https://github.com/sbooth/CXXTagLib", from: "2.3.2")
@@ -22,6 +30,7 @@ let package = Package(
                 .product(name: "taglib", package: "CXXTagLib")
             ],
             path: "Prelude/Sources/CPrelude",
+            exclude: objectiveCSources,
             publicHeadersPath: "include"
         ),
         .target(
@@ -33,6 +42,11 @@ let package = Package(
             name: "PreludeLookup",
             dependencies: ["Prelude"],
             path: "Prelude/Sources/PreludeLookup"
+        ),
+        .target(
+            name: "PreludeBridge",
+            dependencies: ["Prelude", "PreludeLookup"],
+            path: "Prelude/Sources/PreludeBridge"
         ),
         .testTarget(
             name: "PreludeTests",

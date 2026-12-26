@@ -35,5 +35,18 @@ struct TagInspectorView: View {
         } message: {
             Text(verbatim: model.unsupportedKeys.joined(separator: ", "))
         }
+        .alert(MacText.shared("OnlineLookup.SaveFirst"), isPresented: $model.isShowingSaveBeforeOnlineLookup) {
+            Button(MacText.shared("Shared.OK"), role: .cancel) { }
+        }
+        .sheet(isPresented: $model.isShowingOnlineLookup) {
+            let lookupFiles = model.loadedFiles
+            OnlineLookupSheet(
+                files: lookupFiles,
+                artist: model.tag.albumArtist ?? model.tag.artist ?? "",
+                album: model.tag.album ?? ""
+            ) {
+                model.reloadAfterOnlineLookup(lookupFiles)
+            }
+        }
     }
 }

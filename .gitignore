@@ -7,3 +7,8 @@ App/Mac/Licenses.plist
 .build/
 .swiftpm/
 /Package.resolved
+
+# Windows app
+Windows/build/
+Windows/Tunetag/bin/
+Windows/Tunetag/obj/

@@ -6,6 +6,7 @@
 import AppKit
 
 extension NSToolbarItem.Identifier {
+    static let includeSubfolders = NSToolbarItem.Identifier("IncludeSubfolders")
     static let viewMode = NSToolbarItem.Identifier("ViewMode")
     static let extendedTags = NSToolbarItem.Identifier("ExtendedTags")
 }
@@ -25,6 +26,7 @@ extension EditorWindowController: NSToolbarDelegate {
             .toggleSidebar,
             .sidebarTrackingSeparator,
             .flexibleSpace,
+            .includeSubfolders,
             .viewMode,
             .inspectorTrackingSeparator,
             .flexibleSpace,
@@ -43,10 +45,30 @@ extension EditorWindowController: NSToolbarDelegate {
         willBeInsertedIntoToolbar flag: Bool
     ) -> NSToolbarItem? {
         switch itemIdentifier {
+        case .includeSubfolders: includeSubfoldersItem()
         case .viewMode: viewModeItem()
         case .extendedTags: extendedTagsItem()
         default: nil
         }
+    }
+
+    private func includeSubfoldersItem() -> NSToolbarItem {
+        let label = MacText.string("Menu.IncludeSubfolders")
+        let image = NSImage(named: "IncludeSubfolders") ?? NSImage()
+        image.isTemplate = true
+        image.accessibilityDescription = label
+        let group = NSToolbarItemGroup(
+            itemIdentifier: .includeSubfolders,
+            images: [image],
+            selectionMode: .selectAny,
+            labels: [label],
+            target: self,
+            action: #selector(toggleIncludeSubfolders(_:))
+        )
+        group.label = label
+        group.toolTip = label
+        group.setSelected(Preferences.includesSubfolders, at: 0)
+        return group
     }
 
     private func viewModeItem() -> NSToolbarItem {
@@ -63,7 +85,7 @@ extension EditorWindowController: NSToolbarDelegate {
             action: #selector(changeViewMode(_:))
         )
         group.label = MacText.string("Toolbar.ViewMode")
-        group.selectedIndex = splitViewController.browserViewController.viewMode == .grid ? 0 : 1
+        group.selectedIndex = splitViewController?.browserViewController.viewMode == .list ? 1 : 0
         return group
     }
 

@@ -51,6 +51,9 @@ final class EditorSplitViewController: NSSplitViewController {
         browserViewController.onSelectionChange = { [weak self] files in
             self?.inspectorModel.select(files)
         }
+        browserViewController.onHasHiddenSubfoldersChange = { hasHiddenSubfolders in
+            IncludeSubfoldersTip.hasHiddenSubfolders = hasHiddenSubfolders
+        }
         inspectorModel.onSave = { [weak self] files in
             self?.browserViewController.refreshTags(of: files)
         }

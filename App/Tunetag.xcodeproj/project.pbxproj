@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		54554E455441474D4143000F /* Prelude in Frameworks */ = {isa = PBXBuildFile; productRef = 54554E455441474D4143000E /* Prelude */; };
+		54554E455441474D41430011 /* PreludeLookup in Frameworks */ = {isa = PBXBuildFile; productRef = 54554E455441474D41430010 /* PreludeLookup */; };
 		E4C0FFEE2EB4000000000003 /* Prelude in Frameworks */ = {isa = PBXBuildFile; productRef = E4C0FFEE2EB4000000000002 /* Prelude */; };
 		E4C0FFEE2EB4000000000005 /* PreludeLookup in Frameworks */ = {isa = PBXBuildFile; productRef = E4C0FFEE2EB4000000000004 /* PreludeLookup */; };
 /* End PBXBuildFile section */
@@ -39,6 +40,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				54554E455441474D4143000F /* Prelude in Frameworks */,
+				54554E455441474D41430011 /* PreludeLookup in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -84,7 +86,6 @@
 				54554E455441474D41430006 /* Sources */,
 				54554E455441474D41430007 /* Frameworks */,
 				54554E455441474D41430008 /* Resources */,
-				54554E455441474D41430009 /* ShellScript */,
 			);
 			buildRules = (
 			);
@@ -97,6 +98,7 @@
 			name = "Tunetag for Mac";
 			packageProductDependencies = (
 				54554E455441474D4143000E /* Prelude */,
+				54554E455441474D41430010 /* PreludeLookup */,
 			);
 			productName = Tunetag;
 			productReference = 54554E455441474D41430005 /* Tunetag.app */;
@@ -110,7 +112,6 @@
 				E432A7032AA9FD5E0043BCC9 /* Sources */,
 				E432A7042AA9FD5E0043BCC9 /* Frameworks */,
 				E432A7052AA9FD5E0043BCC9 /* Resources */,
-				E432A7492AAA31820043BCC9 /* ShellScript */,
 			);
 			buildRules = (
 			);
@@ -205,24 +206,6 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
-		54554E455441474D41430009 /* ShellScript */ = {
-			isa = PBXShellScriptBuildPhase;
-			alwaysOutOfDate = 1;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-			);
-			inputPaths = (
-			);
-			outputFileListPaths = (
-			);
-			outputPaths = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "export PATH=\"$PATH:/opt/homebrew/bin\"\nif which swiftlint > /dev/null; then\n  swiftlint\nelse\n  echo \"warning: SwiftLint not installed, download from https://github.com/realm/SwiftLint\"\nfi\n";
-		};
 		54554E455441474D4143000A /* Generate Licenses */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
@@ -243,24 +226,6 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "\"${SRCROOT}/Scripts/generate_licenses.sh\" \"${SRCROOT}/Mac/Licenses.plist\"\n";
-		};
-		E432A7492AAA31820043BCC9 /* ShellScript */ = {
-			isa = PBXShellScriptBuildPhase;
-			alwaysOutOfDate = 1;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-			);
-			inputPaths = (
-			);
-			outputFileListPaths = (
-			);
-			outputPaths = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "export PATH=\"$PATH:/opt/homebrew/bin\"\nif which swiftlint > /dev/null; then\n  swiftlint\nelse\n  echo \"warning: SwiftLint not installed, download from https://github.com/realm/SwiftLint\"\nfi\n";
 		};
 		E432A7502AAA31820043BCC9 /* Generate Licenses */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -315,6 +280,7 @@
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				ENABLE_USER_SELECTED_FILES = readwrite;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -328,7 +294,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 3.0;
+				MARKETING_VERSION = 3.0.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.tsubuzaki.Tunetag.MacDebug;
 				PRODUCT_NAME = Tunetag;
 				SDKROOT = macosx;
@@ -350,6 +316,7 @@
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				ENABLE_USER_SELECTED_FILES = readwrite;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -363,7 +330,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 3.0;
+				MARKETING_VERSION = 3.0.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.tsubuzaki.Tunetag;
 				PRODUCT_NAME = Tunetag;
 				SDKROOT = macosx;
@@ -529,7 +496,7 @@
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 3.0;
+				MARKETING_VERSION = 3.0.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.tsubuzaki.Tunetag;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = auto;
@@ -575,7 +542,7 @@
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 3.0;
+				MARKETING_VERSION = 3.0.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.tsubuzaki.Tunetag;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = auto;
@@ -630,6 +597,10 @@
 		54554E455441474D4143000E /* Prelude */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = Prelude;
+		};
+		54554E455441474D41430010 /* PreludeLookup */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = PreludeLookup;
 		};
 		E4C0FFEE2EB4000000000002 /* Prelude */ = {
 			isa = XCSwiftPackageProductDependency;

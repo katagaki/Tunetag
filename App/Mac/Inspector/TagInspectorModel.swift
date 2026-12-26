@@ -26,6 +26,8 @@ final class TagInspectorModel {
     var isShowingSaveError = false
     var isShowingRemoveTagsError = false
     var isShowingUnsupportedKeys = false
+    var isShowingOnlineLookup = false
+    var isShowingSaveBeforeOnlineLookup = false
     var tag = Tag() {
         didSet { notifyDirtyChangeIfNeeded() }
     }
@@ -64,6 +66,25 @@ final class TagInspectorModel {
 
     var canSave: Bool {
         isDirty && !isLoading && !isSaving && tag.hasValidNumbers && loadedFiles == files
+    }
+
+    var canLookUpOnline: Bool {
+        !loadedFiles.isEmpty && !isLoading && !isSaving && loadedFiles == files
+    }
+
+    func requestOnlineLookup() {
+        guard canLookUpOnline else { return }
+        if isDirty {
+            isShowingSaveBeforeOnlineLookup = true
+        } else {
+            isShowingOnlineLookup = true
+        }
+    }
+
+    func reloadAfterOnlineLookup(_ writtenFiles: [FSFile]) {
+        Task {
+            await finishWriting(writtenFiles, succeeded: true) { }
+        }
     }
 
     func select(_ newFiles: [FSFile]) {

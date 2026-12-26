@@ -4,6 +4,7 @@
 //
 
 import AppKit
+import TipKit
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
@@ -18,21 +19,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        try? Tips.configure([
+            .displayFrequency(.immediate),
+            .datastoreLocation(.applicationDefault)
+        ])
         guard windowControllers.isEmpty else { return }
         if Preferences.startsWithPreviousSelection, let session = EditorSession(urls: SessionStore.restore()) {
             open(session)
         } else {
-            showOpenPanel()
+            openEmptyWindow()
         }
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {
-        open(urls)
+        open(urls, replacing: emptyWindowController)
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         if !flag, windowControllers.isEmpty {
-            showOpenPanel()
+            openEmptyWindow()
         }
         return true
     }
@@ -46,7 +51,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc func openDocument(_ sender: Any?) {
-        showOpenPanel()
+        showOpenPanel(replacing: emptyWindowController)
     }
 
     @objc func showSettings(_ sender: Any?) {
@@ -57,12 +62,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         settingsWindowController?.showWindow(nil)
     }
 
-    private func showOpenPanel() {
+    private var emptyWindowController: EditorWindowController? {
+        windowControllers.first { $0.session == nil }
+    }
+
+    private func showOpenPanel(replacing controller: EditorWindowController? = nil) {
         guard !isOpenPanelShown else { return }
         isOpenPanelShown = true
-        OpenPanel.present { [weak self] urls in
+        OpenPanel.present { [weak self, weak controller] urls in
             self?.isOpenPanelShown = false
-            self?.open(urls)
+            self?.open(urls, replacing: controller)
         }
     }
 
@@ -76,13 +85,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    private func openEmptyWindow() {
+        let controller = EditorWindowController(session: nil)
+        register(controller)
+    }
+
     private func open(_ session: EditorSession) {
         let controller = EditorWindowController(session: session)
+        register(controller)
+    }
+
+    private func register(_ controller: EditorWindowController) {
         controller.onClose = { [weak self, weak controller] in
             self?.windowControllers.removeAll { $0 === controller }
         }
         controller.onOpen = { [weak self, weak controller] urls, inThisWindow in
             self?.open(urls, replacing: inThisWindow ? controller : nil)
+        }
+        controller.onRequestOpen = { [weak self, weak controller] in
+            self?.showOpenPanel(replacing: controller)
         }
         // Only the first window restores its saved frame, so later ones cascade from the front window.
         if let window = controller.window, let frontWindow = windowControllers.last?.window {

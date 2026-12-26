@@ -42,21 +42,7 @@ enum TagFileIO {
     }
 
     nonisolated static func replaceTokens(_ original: String, file: FSFile) -> String {
-        var newString = original
-        let nameWithoutExtension = (file.name as NSString).deletingPathExtension
-        let componentsDash = nameWithoutExtension
-            .components(separatedBy: "-").map { string in
-                string.trimmingCharacters(in: .whitespaces)
-            }
-        let tokens: [String: String] = [
-            "fileName": nameWithoutExtension,
-            "splitFront": componentsDash[0],
-            "splitBack": componentsDash.count >= 2 ? componentsDash[1] : ""
-        ]
-        for (key, value) in tokens {
-            newString = newString.replacingOccurrences(of: "%\(key)%", with: value, options: .caseInsensitive)
-        }
-        return newString
+        TagTokens.replace(original, fileName: file.name)
     }
 
     nonisolated private static func sanitizedImageData(_ data: Data) -> Data? {
