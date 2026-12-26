@@ -45,6 +45,10 @@ final class BrowserViewController: NSViewController {
     var isApplyingSelection = false
     var onSelectionChange: (([FSFile]) -> Void)?
     var onHasHiddenSubfoldersChange: ((Bool) -> Void)?
+    var hasPendingEdits: (() -> Bool)?
+    /// Asks what to do with unsaved edits, and returns whether the selection can change.
+    var confirmLeavingEdits: (() async -> Bool)?
+    private var requestedFiles: [FSFile]?
 
     var viewMode: BrowserViewMode = BrowserViewMode(
         rawValue: UserDefaults.standard.string(forKey: Preferences.browserViewModeKey) ?? ""
@@ -134,11 +138,11 @@ final class BrowserViewController: NSViewController {
             }
             guard !Task.isCancelled, let self else { return }
             hidePreparing()
-            showFiles(
-                urls.map(AudioFileLister.file(for:)),
-                includesSubfolders: includesSubfolders,
-                selecting: selectedFiles
-            )
+            let newFiles = urls.map(AudioFileLister.file(for:))
+            if hasPendingEdits?() == true, !Set(newFiles).isSuperset(of: selectedFiles) {
+                guard await confirmLeavingEdits?() == true, !Task.isCancelled else { return }
+            }
+            showFiles(newFiles, includesSubfolders: includesSubfolders, selecting: selectedFiles)
             onHasHiddenSubfoldersChange?(hasHiddenSubfolders)
         }
     }
@@ -304,10 +308,44 @@ final class BrowserViewController: NSViewController {
     /// Records a selection made in either view and mirrors it into the other,
     /// so switching views keeps what's selected.
     func updateSelection(_ newSelection: IndexSet) {
-        guard !isApplyingSelection, newSelection != selection else { return }
+        guard !isApplyingSelection else { return }
+        if requestedFiles != nil || hasPendingEdits?() == true {
+            requestSelection(newSelection)
+            return
+        }
+        guard newSelection != selection else { return }
         selection = newSelection
         applySelection()
         onSelectionChange?(selection.map { files[$0] })
+    }
+
+    /// Waits for the click or drag to finish, since the grid deselects and selects in separate steps.
+    private func requestSelection(_ newSelection: IndexSet) {
+        let isAlreadyRequested = requestedFiles != nil
+        requestedFiles = newSelection.map { files[$0] }
+        guard !isAlreadyRequested else { return }
+        RunLoop.main.perform(inModes: [.default]) { [weak self] in
+            MainActor.assumeIsolated {
+                self?.confirmRequestedSelection()
+            }
+        }
+    }
+
+    private func confirmRequestedSelection() {
+        Task {
+            let isUnchanged = Set(requestedFiles ?? []) == Set(selection.map { files[$0] })
+            var canChange = false
+            if !isUnchanged {
+                canChange = await confirmLeavingEdits?() ?? true
+            }
+            let newFiles = Set(requestedFiles ?? [])
+            requestedFiles = nil
+            if canChange {
+                updateSelection(IndexSet(files.indices.filter { newFiles.contains(files[$0]) }))
+            } else {
+                applySelection()
+            }
+        }
     }
 
     /// Moves the selection to where the same files now sit, without reloading the inspector.

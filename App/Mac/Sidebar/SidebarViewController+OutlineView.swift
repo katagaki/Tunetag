@@ -36,7 +36,7 @@ extension SidebarViewController: NSOutlineViewDataSource, NSOutlineViewDelegate 
     }
 
     func outlineViewSelectionDidChange(_ notification: Notification) {
-        guard let node = selectedNode else { return }
+        guard !isRestoringSelection, let node = selectedNode else { return }
         onSelect?(node)
     }
 }

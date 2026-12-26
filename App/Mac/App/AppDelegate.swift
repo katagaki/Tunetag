@@ -42,6 +42,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return true
     }
 
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard windowControllers.contains(where: \.hasPendingEdits) else { return .terminateNow }
+        Task {
+            var canTerminate = true
+            for controller in windowControllers where canTerminate {
+                canTerminate = await controller.confirmLeavingEdits()
+            }
+            sender.reply(toApplicationShouldTerminate: canTerminate)
+        }
+        return .terminateLater
+    }
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         false
     }

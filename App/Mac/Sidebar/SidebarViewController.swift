@@ -10,6 +10,7 @@ final class SidebarViewController: NSViewController {
     let rootNode: SidebarNode
     let outlineView = NSOutlineView()
     var onSelect: ((SidebarNode) -> Void)?
+    private(set) var isRestoringSelection = false
 
     init(session: EditorSession) {
         switch session {
@@ -42,6 +43,14 @@ final class SidebarViewController: NSViewController {
     }
 
     var selectedNode: SidebarNode? {
+    /// Highlights a node again without showing it again.
+    func restoreSelection(to node: SidebarNode) {
+        isRestoringSelection = true
+        defer { isRestoringSelection = false }
+        let row = outlineView.row(forItem: node)
+        outlineView.selectRowIndexes(row >= 0 ? IndexSet(integer: row) : [], byExtendingSelection: false)
+    }
+
         outlineView.item(atRow: outlineView.selectedRow) as? SidebarNode
     }
 
